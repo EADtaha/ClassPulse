@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Customer Portfolio - Symfony 7{% endblock %}
+
+{% block body %}
+    <main style="font-family: system-ui, sans-serif; max-width: 800px; margin: 80px auto; padding: 0 20px; text-align: center;">
+        <h1>Bienvenue sur Customer Portfolio</h1>
+        <p>L'application Symfony fonctionne correctement ✅</p>
+
+        <ul style="display: inline-block; text-align: left; line-height: 1.8;">
+            <li><strong>Symfony :</strong> {{ symfony_version }}</li>
+            <li><strong>PHP :</strong> {{ php_version }}</li>
+            <li><strong>Environnement :</strong> {{ app.environment }}</li>
+        </ul>
+    </main>
+{% endblock %}

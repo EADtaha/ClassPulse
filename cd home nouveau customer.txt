@@ -1,0 +1,10 @@
+cd /home/nouveau/customer_portfolio
+
+# Voir l'état du serveur
+symfony server:status
+
+# Arrêter
+symfony server:stop
+
+# Redémarrer
+symfony server:start -d
