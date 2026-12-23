@@ -1,0 +1,24 @@
+{
+  "client": {
+    "token": {
+      "hmac_secret_key": "dev-centrifugo-hmac-secret-change-in-prod"
+    },
+    "allowed_origins": [
+      "http://localhost:8080",
+      "http://localhost"
+    ]
+  },
+  "http_api": {
+    "key": "dev-centrifugo-api-key-change-in-prod"
+  },
+  "channel": {
+    "namespaces": [
+      {
+        "name": "notifications",
+        "publish": false,
+        "presence": false,
+        "join_leave": false
+      }
+    ]
+  }
+}

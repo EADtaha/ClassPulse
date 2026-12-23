@@ -1,0 +1,69 @@
+# ClassPulse — Requirements & Prerequisites
+# Note: Symfony/PHP dependencies are managed by Composer (composer.json / composer.lock)
+# and frontend assets by Symfony AssetMapper (importmap.php).
+# This file lists all required runtime tools, packages, Docker services, and env vars per AGENTS.md §3.
+
+================================================================================
+1. SYSTEM & RUNTIME PREREQUISITES
+================================================================================
+- PHP >= 8.3 (with extensions: ctype, iconv, pdo_pgsql, intl, mbstring, zip, fileinfo, openssl)
+- Composer >= 2.x
+- Docker & Docker Compose v2+
+- Git
+
+================================================================================
+2. COMPOSER PACKAGES (PHP / Symfony 7.4 LTS)
+================================================================================
+Core Framework:
+- symfony/* : ^7.4 (stay on 7.4 LTS; do not upgrade to 8.x)
+- doctrine/orm
+- doctrine/doctrine-bundle
+- doctrine/doctrine-migrations-bundle
+
+Required CDC Packages (to install & verify stable GA versions at install time):
+- league/flysystem-bundle + league/flysystem-aws-s3-v3   # S3 object storage (MinIO dev / Supabase S3 prod)
+- symfony/scheduler                                     # Nightly risk score & 5-min quiz finalization
+- symfonycasts/reset-password-bundle                    # Password reset flow
+- lcobucci/jwt                                          # HMAC JWT (10 min) for Centrifugo channels
+- knplabs/knp-paginator-bundle                          # Pagination for long lists
+- symfony/ux-chartjs                                    # Chart.js integration (native radar chart)
+
+Required Dev / Test Packages:
+- doctrine/doctrine-fixtures-bundle                     # Fixtures runner
+- zenstruck/foundry                                     # Deterministic demo dataset (1 admin, 3 teachers, 40 students)
+- phpunit/phpunit                                       # Unit & WebTestCase tests (already installed)
+
+================================================================================
+3. FRONTEND ASSETS (AssetMapper / importmap.php)
+================================================================================
+- bootstrap (Bootstrap 5)
+- @hotwired/stimulus (already in importmap.php)
+- @hotwired/turbo (already in importmap.php)
+- chart.js (via symfony/ux-chartjs)
+- centrifuge (centrifuge-js client for WebSocket notifications)
+
+================================================================================
+4. DOCKER COMPOSE SERVICES (7 services — pinned major.minor tags, no :latest)
+================================================================================
+1. php        : php:8.3-fpm (with upload_max_filesize=25M, post_max_size=25M, pdo_pgsql)
+2. nginx      : nginx:<pinned major.minor>-alpine
+3. database   : postgres:16-alpine
+4. worker     : same PHP image running `php bin/console messenger:consume async scheduler_default`
+5. centrifugo : centrifugo/centrifugo:<pinned stable major.minor>
+6. minio      : official pinned S3-compatible server (verify MinIO image availability at setup time)
+7. mailpit    : axllent/mailpit:<pinned major.minor>
+
+================================================================================
+5. REQUIRED ENVIRONMENT VARIABLES (.env.local / Symfony Secrets)
+================================================================================
+- APP_ENV / APP_SECRET
+- DATABASE_URL                  # Dev: postgres:16-alpine | Demo/Prod: Supabase PostgreSQL
+- MESSENGER_TRANSPORT_DSN       # doctrine://default?auto_setup=0
+- MAILER_DSN                    # Dev: smtp://mailpit:1025
+- STORAGE_ENDPOINT              # Dev: http://minio:9000 | Demo/Prod: Supabase S3 endpoint
+- STORAGE_BUCKET                # Private bucket name
+- STORAGE_REGION                # e.g. us-east-1 or Supabase region
+- STORAGE_KEY / STORAGE_SECRET  # Scoped to bucket only (never commit)
+- CENTRIFUGO_API_URL            # Internal Docker URL (e.g. http://centrifugo:8000/api)
+- CENTRIFUGO_API_KEY            # Server publish API key (never commit)
+- CENTRIFUGO_HMAC_SECRET        # Shared HMAC secret for 10-min JWTs (never commit)
