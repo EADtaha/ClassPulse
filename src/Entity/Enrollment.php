@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\EnrollmentStatus;
+use App\Enum\RiskZone;
 use App\Repository\EnrollmentRepository;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: EnrollmentRepository::class)]
-#[ORM\UniqueConstraint(name: 'uniq_enrollment_user_course', columns: ['user_id', 'course_id'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_ENROLLMENT_STUDENT_COURSE', fields: ['student', 'course'])]
 class Enrollment
 {
     #[ORM\Id]
@@ -18,28 +18,28 @@ class Enrollment
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'enrollments')]
-    #[ORM\JoinColumn(nullable: false)]
-    private User $user;
+    #[ORM\ManyToOne(inversedBy: 'enrollments')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?User $student = null;
 
-    #[ORM\ManyToOne(targetEntity: Course::class, inversedBy: 'enrollments')]
-    #[ORM\JoinColumn(nullable: false)]
-    private Course $course;
+    #[ORM\ManyToOne(inversedBy: 'enrollments')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?Course $course = null;
 
     #[ORM\Column(enumType: EnrollmentStatus::class)]
-    private EnrollmentStatus $status = EnrollmentStatus::Pending;
+    private EnrollmentStatus $status = EnrollmentStatus::PENDING;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    #[ORM\Column]
     private \DateTimeImmutable $enrolledAt;
 
     #[ORM\Column(nullable: true)]
     private ?float $riskScore = null;
 
-    /** @var array<string, float|int>|null */
-    #[ORM\Column(type: Types::JSON, nullable: true)]
+    /** @var array<string, mixed>|null */
+    #[ORM\Column(nullable: true)]
     private ?array $riskIndicators = null;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $riskUpdatedAt = null;
 
     public function __construct()
@@ -52,24 +52,24 @@ class Enrollment
         return $this->id;
     }
 
-    public function getUser(): User
+    public function getStudent(): ?User
     {
-        return $this->user;
+        return $this->student;
     }
 
-    public function setUser(User $user): static
+    public function setStudent(?User $student): static
     {
-        $this->user = $user;
+        $this->student = $student;
 
         return $this;
     }
 
-    public function getCourse(): Course
+    public function getCourse(): ?Course
     {
         return $this->course;
     }
 
-    public function setCourse(Course $course): static
+    public function setCourse(?Course $course): static
     {
         $this->course = $course;
 
@@ -112,13 +112,13 @@ class Enrollment
         return $this;
     }
 
-    /** @return array<string, float|int>|null */
+    /** @return array<string, mixed>|null */
     public function getRiskIndicators(): ?array
     {
         return $this->riskIndicators;
     }
 
-    /** @param array<string, float|int>|null $riskIndicators */
+    /** @param array<string, mixed>|null $riskIndicators */
     public function setRiskIndicators(?array $riskIndicators): static
     {
         $this->riskIndicators = $riskIndicators;
@@ -136,5 +136,20 @@ class Enrollment
         $this->riskUpdatedAt = $riskUpdatedAt;
 
         return $this;
+    }
+
+    public function getRiskZone(): RiskZone
+    {
+        if ($this->riskScore === null) {
+            return RiskZone::GREEN;
+        }
+        if ($this->riskScore >= 60.0) {
+            return RiskZone::RED;
+        }
+        if ($this->riskScore >= 35.0) {
+            return RiskZone::ORANGE;
+        }
+
+        return RiskZone::GREEN;
     }
 }

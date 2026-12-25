@@ -1,18 +1,39 @@
-# This file is the entry point to configure your own services.
-# Files in the packages/ subdirectory configure your dependencies.
-
-# Put parameters here that don't need to change on each machine where the app is deployed
-# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    app.secret: '%env(APP_SECRET)%'
+    app.mailer_from: '%env(MAILER_FROM)%'
+    app.storage.driver: '%env(STORAGE_DRIVER)%'
+    app.storage.endpoint: '%env(STORAGE_ENDPOINT)%'
+    app.storage.public_endpoint: '%env(STORAGE_PUBLIC_ENDPOINT)%'
+    app.storage.bucket: '%env(STORAGE_BUCKET)%'
+    app.storage.key: '%env(STORAGE_KEY)%'
+    app.storage.secret: '%env(STORAGE_SECRET)%'
+    app.storage.region: '%env(STORAGE_REGION)%'
+    app.storage.local_dir: '%env(resolve:STORAGE_LOCAL_DIR)%'
+    app.centrifugo.ws_url: '%env(CENTRIFUGO_WS_URL)%'
+    app.centrifugo.api_url: '%env(CENTRIFUGO_API_URL)%'
+    app.centrifugo.api_key: '%env(CENTRIFUGO_API_KEY)%'
+    app.centrifugo.hmac_secret: '%env(CENTRIFUGO_HMAC_SECRET)%'
 
 services:
-    # default configuration for services in *this* file
     _defaults:
-        autowire: true      # Automatically injects dependencies in your services.
-        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+        autowire: true
+        autoconfigure: true
+        bind:
+            string $appSecret: '%app.secret%'
+            string $mailerFrom: '%app.mailer_from%'
+            string $storageDriver: '%app.storage.driver%'
+            string $storageEndpoint: '%app.storage.endpoint%'
+            string $storagePublicEndpoint: '%app.storage.public_endpoint%'
+            string $storageBucket: '%app.storage.bucket%'
+            string $storageKey: '%app.storage.key%'
+            string $storageSecret: '%app.storage.secret%'
+            string $storageRegion: '%app.storage.region%'
+            string $storageLocalDir: '%app.storage.local_dir%'
+            string $centrifugoWsUrl: '%app.centrifugo.ws_url%'
+            string $centrifugoApiUrl: '%app.centrifugo.api_url%'
+            string $centrifugoApiKey: '%app.centrifugo.api_key%'
+            string $centrifugoHmacSecret: '%app.centrifugo.hmac_secret%'
 
-    # makes classes in src/ available to be used as services
-    # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
         exclude:
@@ -20,5 +41,29 @@ services:
             - '../src/Entity/'
             - '../src/Kernel.php'
 
-    # add more service definitions when explicit configuration is needed
-    # please note that last definitions always *replace* previous ones
+    App\Service\Storage\LocalPrivateFileStorage:
+        arguments:
+            $baseDir: '%app.storage.local_dir%'
+            $signingSecret: '%app.secret%'
+
+    App\Service\Storage\S3CompatibleFileStorage:
+        arguments:
+            $endpoint: '%app.storage.endpoint%'
+            $publicEndpoint: '%app.storage.public_endpoint%'
+            $bucket: '%app.storage.bucket%'
+            $accessKey: '%app.storage.key%'
+            $secretKey: '%app.storage.secret%'
+            $region: '%app.storage.region%'
+
+    App\Service\Storage\FileStorageInterface:
+        factory: ['@App\Service\Storage\FileStorageFactory', 'create']
+
+    App\Service\Realtime\RealtimeTokenGenerator:
+        arguments:
+            $hmacSecret: '%app.centrifugo.hmac_secret%'
+            $ttlSeconds: 600
+
+    App\Service\Realtime\RealtimePublisher:
+        arguments:
+            $apiUrl: '%app.centrifugo.api_url%'
+            $apiKey: '%app.centrifugo.api_key%'

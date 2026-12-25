@@ -9,6 +9,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: CompetencyRepository::class)]
 class Competency
@@ -18,17 +19,20 @@ class Competency
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(length: 140)]
+    #[Assert\NotBlank(message: 'Le nom de la compétence est obligatoire.')]
+    #[Assert\Length(max: 140)]
     private string $name = '';
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
 
-    #[ORM\ManyToOne(targetEntity: Course::class, inversedBy: 'competencies')]
-    #[ORM\JoinColumn(nullable: false)]
-    private Course $course;
+    #[ORM\ManyToOne(inversedBy: 'competencies')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?Course $course = null;
 
-    #[ORM\ManyToOne(targetEntity: Chapter::class, inversedBy: 'competencies')]
+    #[ORM\ManyToOne(inversedBy: 'competencies')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Chapter $chapter = null;
 
     /** @var Collection<int, Question> */
@@ -39,20 +43,10 @@ class Competency
     #[ORM\ManyToMany(targetEntity: Resource::class, mappedBy: 'competencies')]
     private Collection $resources;
 
-    /** @var Collection<int, QuizRule> */
-    #[ORM\OneToMany(targetEntity: QuizRule::class, mappedBy: 'competency')]
-    private Collection $quizRules;
-
-    /** @var Collection<int, CompetencyMastery> */
-    #[ORM\OneToMany(targetEntity: CompetencyMastery::class, mappedBy: 'competency', orphanRemoval: true)]
-    private Collection $competencyMasteries;
-
     public function __construct()
     {
         $this->questions = new ArrayCollection();
         $this->resources = new ArrayCollection();
-        $this->quizRules = new ArrayCollection();
-        $this->competencyMasteries = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -67,7 +61,7 @@ class Competency
 
     public function setName(string $name): static
     {
-        $this->name = $name;
+        $this->name = trim($name);
 
         return $this;
     }
@@ -84,12 +78,12 @@ class Competency
         return $this;
     }
 
-    public function getCourse(): Course
+    public function getCourse(): ?Course
     {
         return $this->course;
     }
 
-    public function setCourse(Course $course): static
+    public function setCourse(?Course $course): static
     {
         $this->course = $course;
 
@@ -120,15 +114,8 @@ class Competency
         return $this->resources;
     }
 
-    /** @return Collection<int, QuizRule> */
-    public function getQuizRules(): Collection
+    public function __toString(): string
     {
-        return $this->quizRules;
-    }
-
-    /** @return Collection<int, CompetencyMastery> */
-    public function getCompetencyMasteries(): Collection
-    {
-        return $this->competencyMasteries;
+        return $this->name;
     }
 }

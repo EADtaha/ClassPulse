@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+{% block title %}Compétences — {{ course.title }}{% endblock %}
+{% block page_title %}{{ course.title }}{% endblock %}
+
+{% block body %}
+{% include 'teacher/courses/_tabs.html.twig' %}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Référentiel de compétences</h5>
+                <div class="list-group list-group-flush">
+                    {% for comp in competencies %}
+                        <div class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <div class="fw-semibold">{{ comp.name }}</div>
+                                {% if comp.chapter %}<span class="badge bg-light text-secondary x-small">Chap. {{ comp.chapter.position }} — {{ comp.chapter.title }}</span>{% endif %}
+                                {% if comp.description %}<div class="small text-muted mt-1">{{ comp.description }}</div>{% endif %}
+                                <div class="x-small text-muted mt-1">{{ comp.questions|length }} question(s) · {{ comp.resources|length }} ressource(s)</div>
+                            </div>
+                            <form method="post" action="{{ path('app_teacher_competency_delete', {id: course.id, competencyId: comp.id}) }}" onsubmit="return confirm('Supprimer cette compétence ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('del_comp_' ~ comp.id) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </div>
+                    {% else %}
+                        <div class="text-muted small py-3">Aucune compétence créée.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Nouvelle compétence</h5>
+                {{ form_start(form) }}
+                    {{ form_row(form.name) }}
+                    {{ form_row(form.chapter) }}
+                    {{ form_row(form.description) }}
+                    <button type="submit" class="btn btn-primary w-100">Ajouter la compétence</button>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

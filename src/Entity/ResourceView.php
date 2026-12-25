@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\ResourceViewRepository;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ResourceViewRepository::class)]
-#[ORM\UniqueConstraint(name: 'uniq_resource_view_resource_user', columns: ['resource_id', 'user_id'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_RESOURCE_VIEW_PAIR', fields: ['resource', 'student'])]
 class ResourceView
 {
     #[ORM\Id]
@@ -17,15 +16,15 @@ class ResourceView
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\ManyToOne(targetEntity: Resource::class, inversedBy: 'resourceViews')]
-    #[ORM\JoinColumn(nullable: false)]
-    private Resource $resource;
+    #[ORM\ManyToOne(inversedBy: 'views')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?Resource $resource = null;
 
-    #[ORM\ManyToOne(targetEntity: User::class)]
-    #[ORM\JoinColumn(nullable: false)]
-    private User $user;
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?User $student = null;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    #[ORM\Column]
     private \DateTimeImmutable $firstViewedAt;
 
     public function __construct()
@@ -38,26 +37,26 @@ class ResourceView
         return $this->id;
     }
 
-    public function getResource(): Resource
+    public function getResource(): ?Resource
     {
         return $this->resource;
     }
 
-    public function setResource(Resource $resource): static
+    public function setResource(?Resource $resource): static
     {
         $this->resource = $resource;
 
         return $this;
     }
 
-    public function getUser(): User
+    public function getStudent(): ?User
     {
-        return $this->user;
+        return $this->student;
     }
 
-    public function setUser(User $user): static
+    public function setStudent(?User $student): static
     {
-        $this->user = $user;
+        $this->student = $student;
 
         return $this;
     }

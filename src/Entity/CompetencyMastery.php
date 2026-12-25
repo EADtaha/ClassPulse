@@ -6,11 +6,10 @@ namespace App\Entity;
 
 use App\Enum\MasteryStatus;
 use App\Repository\CompetencyMasteryRepository;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: CompetencyMasteryRepository::class)]
-#[ORM\UniqueConstraint(name: 'uniq_mastery_user_competency', columns: ['user_id', 'competency_id'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_MASTERY_STUDENT_COMPETENCY', fields: ['student', 'competency'])]
 class CompetencyMastery
 {
     #[ORM\Id]
@@ -18,22 +17,22 @@ class CompetencyMastery
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column]
-    private float $percentage = 0.0;
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?User $student = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?Competency $competency = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?float $percentage = null;
 
     #[ORM\Column(enumType: MasteryStatus::class)]
-    private MasteryStatus $status = MasteryStatus::NotEvaluated;
+    private MasteryStatus $status = MasteryStatus::UNASSESSED;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
-
-    #[ORM\ManyToOne(targetEntity: User::class)]
-    #[ORM\JoinColumn(nullable: false)]
-    private User $user;
-
-    #[ORM\ManyToOne(targetEntity: Competency::class, inversedBy: 'competencyMasteries')]
-    #[ORM\JoinColumn(nullable: false)]
-    private Competency $competency;
 
     public function __construct()
     {
@@ -45,12 +44,36 @@ class CompetencyMastery
         return $this->id;
     }
 
-    public function getPercentage(): float
+    public function getStudent(): ?User
+    {
+        return $this->student;
+    }
+
+    public function setStudent(?User $student): static
+    {
+        $this->student = $student;
+
+        return $this;
+    }
+
+    public function getCompetency(): ?Competency
+    {
+        return $this->competency;
+    }
+
+    public function setCompetency(?Competency $competency): static
+    {
+        $this->competency = $competency;
+
+        return $this;
+    }
+
+    public function getPercentage(): ?float
     {
         return $this->percentage;
     }
 
-    public function setPercentage(float $percentage): static
+    public function setPercentage(?float $percentage): static
     {
         $this->percentage = $percentage;
 
@@ -77,30 +100,6 @@ class CompetencyMastery
     public function setUpdatedAt(\DateTimeImmutable $updatedAt): static
     {
         $this->updatedAt = $updatedAt;
-
-        return $this;
-    }
-
-    public function getUser(): User
-    {
-        return $this->user;
-    }
-
-    public function setUser(User $user): static
-    {
-        $this->user = $user;
-
-        return $this;
-    }
-
-    public function getCompetency(): Competency
-    {
-        return $this->competency;
-    }
-
-    public function setCompetency(Competency $competency): static
-    {
-        $this->competency = $competency;
 
         return $this;
     }

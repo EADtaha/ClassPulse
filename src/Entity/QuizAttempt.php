@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
-use App\Enum\QuizAttemptStatus;
+use App\Enum\AttemptStatus;
 use App\Repository\QuizAttemptRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: QuizAttemptRepository::class)]
@@ -19,38 +18,39 @@ class QuizAttempt
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    #[ORM\Column]
     private \DateTimeImmutable $startedAt;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    #[ORM\Column]
     private \DateTimeImmutable $deadlineAt;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $submittedAt = null;
 
     #[ORM\Column(nullable: true)]
     private ?float $score = null;
 
-    #[ORM\Column(enumType: QuizAttemptStatus::class)]
-    private QuizAttemptStatus $status = QuizAttemptStatus::InProgress;
+    #[ORM\Column(enumType: AttemptStatus::class)]
+    private AttemptStatus $status = AttemptStatus::IN_PROGRESS;
 
-    #[ORM\ManyToOne(targetEntity: Quiz::class, inversedBy: 'quizAttempts')]
-    #[ORM\JoinColumn(nullable: false)]
-    private Quiz $quiz;
+    #[ORM\ManyToOne(inversedBy: 'attempts')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?Quiz $quiz = null;
 
-    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'quizAttempts')]
-    #[ORM\JoinColumn(nullable: false)]
-    private User $user;
+    #[ORM\ManyToOne(inversedBy: 'quizAttempts')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?User $student = null;
 
     /** @var Collection<int, AttemptAnswer> */
-    #[ORM\OneToMany(targetEntity: AttemptAnswer::class, mappedBy: 'quizAttempt', orphanRemoval: true)]
+    #[ORM\OneToMany(targetEntity: AttemptAnswer::class, mappedBy: 'attempt', cascade: ['persist', 'remove'], orphanRemoval: true)]
     #[ORM\OrderBy(['position' => 'ASC'])]
     private Collection $attemptAnswers;
 
     public function __construct()
     {
-        $this->startedAt = new \DateTimeImmutable();
-        $this->deadlineAt = new \DateTimeImmutable();
+        $now = new \DateTimeImmutable();
+        $this->startedAt = $now;
+        $this->deadlineAt = $now->modify('+20 minutes');
         $this->attemptAnswers = new ArrayCollection();
     }
 
@@ -107,38 +107,50 @@ class QuizAttempt
         return $this;
     }
 
-    public function getStatus(): QuizAttemptStatus
+    public function getStatus(): AttemptStatus
     {
         return $this->status;
     }
 
-    public function setStatus(QuizAttemptStatus $status): static
+    public function setStatus(AttemptStatus $status): static
     {
         $this->status = $status;
 
         return $this;
     }
 
-    public function getQuiz(): Quiz
+    public function isSubmitted(): bool
+    {
+        return $this->status === AttemptStatus::SUBMITTED;
+    }
+
+    public function isPastGracePeriod(?\DateTimeImmutable $now = null, int $graceSeconds = 30): bool
+    {
+        $now ??= new \DateTimeImmutable();
+
+        return $now > $this->deadlineAt->modify(sprintf('+%d seconds', $graceSeconds));
+    }
+
+    public function getQuiz(): ?Quiz
     {
         return $this->quiz;
     }
 
-    public function setQuiz(Quiz $quiz): static
+    public function setQuiz(?Quiz $quiz): static
     {
         $this->quiz = $quiz;
 
         return $this;
     }
 
-    public function getUser(): User
+    public function getStudent(): ?User
     {
-        return $this->user;
+        return $this->student;
     }
 
-    public function setUser(User $user): static
+    public function setStudent(?User $student): static
     {
-        $this->user = $user;
+        $this->student = $student;
 
         return $this;
     }
@@ -147,5 +159,29 @@ class QuizAttempt
     public function getAttemptAnswers(): Collection
     {
         return $this->attemptAnswers;
+    }
+
+    public function addAttemptAnswer(AttemptAnswer $attemptAnswer): static
+    {
+        if (!$this->attemptAnswers->contains($attemptAnswer)) {
+            $this->attemptAnswers->add($attemptAnswer);
+            $attemptAnswer->setAttempt($this);
+        }
+
+        return $this;
+    }
+
+    public function getCorrectCount(): int
+    {
+        return $this->attemptAnswers->filter(
+            static fn (AttemptAnswer $aa): bool => $aa->isCorrect() === true
+        )->count();
+    }
+
+    public function getAnsweredCount(): int
+    {
+        return $this->attemptAnswers->filter(
+            static fn (AttemptAnswer $aa): bool => $aa->getSelectedAnswers()->count() > 0
+        )->count();
     }
 }

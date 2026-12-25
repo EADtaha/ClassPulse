@@ -1,5 +1,10 @@
 twig:
     file_name_pattern: '*.twig'
+    form_themes:
+        - 'bootstrap_5_layout.html.twig'
+    globals:
+        app_name: 'ClassPulse'
+        centrifugo_ws_url: '%env(CENTRIFUGO_WS_URL)%'
 
 when@test:
     twig:

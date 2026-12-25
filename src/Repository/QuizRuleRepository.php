@@ -8,9 +8,7 @@ use App\Entity\QuizRule;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
-/**
- * @extends ServiceEntityRepository<QuizRule>
- */
+/** @extends ServiceEntityRepository<QuizRule> */
 class QuizRuleRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)

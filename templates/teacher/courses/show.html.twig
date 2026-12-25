@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block page_title %}{{ course.title }}{% endblock %}
+
+{% block body %}
+{% include 'teacher/courses/_tabs.html.twig' %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="kpi-card"><div><div class="kpi-value">{{ course.approvedEnrollmentsCount }}</div><div class="kpi-label">Étudiants validés</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi-card"><div><div class="kpi-value">{{ course.competencies|length }}</div><div class="kpi-label">Compétences</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi-card"><div><div class="kpi-value">{{ course.questions|length }}</div><div class="kpi-label">Questions en banque</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi-card"><div><div class="kpi-value">{{ course.resourcesCount }}</div><div class="kpi-label">Ressources publiées</div></div></div></div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <div>
+            <h5 class="fw-bold">À propos du cours</h5>
+            <p class="text-muted mb-0">{{ course.description ?? 'Aucune description.' }}</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ path('app_teacher_course_edit', {id: course.id}) }}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-pencil me-1"></i>Modifier
+            </a>
+            <form method="post" action="{{ path('app_teacher_course_archive', {id: course.id}) }}" onsubmit="return confirm('Archiver ce cours ?');">
+                <input type="hidden" name="_token" value="{{ csrf_token('archive_course_' ~ course.id) }}">
+                <button type="submit" class="btn btn-sm btn-outline-warning"><i class="bi bi-archive me-1"></i>Archiver</button>
+            </form>
+            <form method="post" action="{{ path('app_teacher_course_delete', {id: course.id}) }}" onsubmit="return confirm('Supprimer ce cours ? (S\'il possède des inscrits, il sera archivé)');">
+                <input type="hidden" name="_token" value="{{ csrf_token('delete_course_' ~ course.id) }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

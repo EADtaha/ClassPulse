@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ isNew ? 'Nouveau cours' : 'Modifier le cours' }}{% endblock %}
+{% block page_title %}{{ isNew ? 'Créer un nouveau cours' : 'Modifier : ' ~ course.title }}{% endblock %}
+
+{% block body %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            {{ form_start(form) }}
+                {{ form_row(form.title) }}
+                <div class="row g-3">
+                    <div class="col-md-5">{{ form_row(form.category) }}</div>
+                    <div class="col-md-3">{{ form_row(form.level) }}</div>
+                    <div class="col-md-4">{{ form_row(form.status) }}</div>
+                </div>
+                {{ form_row(form.description) }}
+                <div class="d-flex justify-content-between mt-3">
+                    <a href="{{ isNew ? path('app_teacher_courses') : path('app_teacher_course_show', {id: course.id}) }}" class="btn btn-light">Annuler</a>
+                    <button type="submit" class="btn btn-primary px-4">{{ isNew ? 'Créer le cours' : 'Enregistrer' }}</button>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+</div>
+{% endblock %}

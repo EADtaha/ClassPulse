@@ -1,24 +1,15 @@
 {
-  "client": {
-    "token": {
-      "hmac_secret_key": "dev-centrifugo-hmac-secret-change-in-prod"
-    },
-    "allowed_origins": [
-      "http://localhost:8080",
-      "http://localhost"
-    ]
-  },
-  "http_api": {
-    "key": "dev-centrifugo-api-key-change-in-prod"
-  },
-  "channel": {
-    "namespaces": [
-      {
-        "name": "notifications",
-        "publish": false,
-        "presence": false,
-        "join_leave": false
-      }
-    ]
-  }
+  "token_hmac_secret_key": "change-me-centrifugo-hmac-secret-at-least-32-chars",
+  "api_key": "change-me-centrifugo-api-key",
+  "allowed_origins": ["*"],
+  "allow_subscribe_for_client": false,
+  "allow_user_limited_channels": true,
+  "namespaces": [
+    {
+      "name": "notifications",
+      "allow_subscribe_for_client": false,
+      "presence": false,
+      "history_size": 0
+    }
+  ]
 }

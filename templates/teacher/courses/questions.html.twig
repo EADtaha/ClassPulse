@@ -1,0 +1,135 @@
+{% extends 'base.html.twig' %}
+{% block title %}Banque de questions — {{ course.title }}{% endblock %}
+{% block page_title %}{{ course.title }}{% endblock %}
+
+{% block body %}
+{% include 'teacher/courses/_tabs.html.twig' %}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body">
+                <form method="get" class="row g-2 mb-3">
+                    <div class="col-md-5">
+                        <select name="competency" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">Toutes compétences</option>
+                            {% for comp in competencies %}
+                                <option value="{{ comp.id }}" {% if filterComp and filterComp.id == comp.id %}selected{% endif %}>{{ comp.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <select name="difficulty" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">Toutes difficultés</option>
+                            <option value="easy" {% if filterDiff and filterDiff.value == 'easy' %}selected{% endif %}>Facile</option>
+                            <option value="medium" {% if filterDiff and filterDiff.value == 'medium' %}selected{% endif %}>Intermédiaire</option>
+                            <option value="hard" {% if filterDiff and filterDiff.value == 'hard' %}selected{% endif %}>Difficile</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 text-end small text-muted align-self-center">{{ questions|length }} question(s)</div>
+                </form>
+
+                {% for q in questions %}
+                    <div class="border rounded-3 p-3 mb-2">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <div class="d-flex flex-wrap gap-1">
+                                <span class="badge bg-light text-dark border x-small">{{ q.type.label }}</span>
+                                <span class="badge {{ q.difficulty.badgeClass }} x-small">{{ q.difficulty.label }}</span>
+                                {% for comp in q.competencies %}
+                                    <span class="badge bg-indigo-subtle text-indigo x-small">{{ comp.name }}</span>
+                                {% endfor %}
+                            </div>
+                            <form method="post" action="{{ path('app_teacher_question_delete', {id: course.id, questionId: q.id}) }}" onsubmit="return confirm('Supprimer cette question ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('del_q_' ~ q.id) }}">
+                                <button type="submit" class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </div>
+                        <div class="small fw-semibold mb-2">{{ q.statement }}</div>
+                        <ul class="list-unstyled x-small mb-0">
+                            {% for a in q.answers %}
+                                <li class="{% if a.isCorrect %}text-success fw-semibold{% else %}text-muted{% endif %}">
+                                    <i class="bi bi-{{ a.isCorrect ? 'check-circle-fill' : 'circle' }} me-1"></i>{{ a.text }}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-4 small">Aucune question trouvée.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Ajouter une question</h5>
+                <form method="post">
+                    <input type="hidden" name="_token" value="{{ csrf_token('create_question_' ~ course.id) }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Énoncé</label>
+                        <textarea name="statement" rows="3" class="form-control" required></textarea>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Type</label>
+                            <select name="type" class="form-select form-select-sm" id="qTypeSelect" onchange="const tf = this.value==='true_false'; document.getElementById('tfBlock').classList.toggle('d-none', !tf); document.getElementById('choicesBlock').classList.toggle('d-none', tf);">
+                                <option value="single_choice">Choix unique</option>
+                                <option value="multiple_choice">Choix multiple</option>
+                                <option value="true_false">Vrai / Faux</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Difficulté</label>
+                            <select name="difficulty" class="form-select form-select-sm">
+                                <option value="easy">Facile</option>
+                                <option value="medium" selected>Intermédiaire</option>
+                                <option value="hard">Difficile</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="tfBlock" class="mb-3 d-none">
+                        <label class="form-label small fw-semibold">Bonne réponse</label>
+                        <select name="tf_correct" class="form-select form-select-sm">
+                            <option value="true">Vrai</option>
+                            <option value="false">Faux</option>
+                        </select>
+                    </div>
+
+                    <div id="choicesBlock" class="mb-3">
+                        <label class="form-label small fw-semibold">Propositions (cochez la ou les bonnes)</label>
+                        {% for i in 0..3 %}
+                            <div class="input-group input-group-sm mb-2">
+                                <div class="input-group-text">
+                                    <input class="form-check-input mt-0" type="checkbox" name="answer_correct[]" value="{{ i }}" {% if i == 0 %}checked{% endif %}>
+                                </div>
+                                <input type="text" name="answer_text[{{ i }}]" class="form-control" placeholder="Réponse {{ i + 1 }}" {% if i < 2 %}required{% endif %}>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Compétences évaluées</label>
+                        <div class="border rounded-3 p-2" style="max-height: 130px; overflow-y: auto;">
+                            {% for comp in competencies %}
+                                <div class="form-check small">
+                                    <input class="form-check-input" type="checkbox" name="competencies[]" value="{{ comp.id }}" id="qcomp_{{ comp.id }}">
+                                    <label class="form-check-label" for="qcomp_{{ comp.id }}">{{ comp.name }}</label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Explication (affichée après correction)</label>
+                        <textarea name="explanation" rows="2" class="form-control form-control-sm"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Ajouter à la banque</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends 'base.html.twig' %}
+{% block title %}Quiz : {{ quiz.title }}{% endblock %}
+{% block page_title %}{{ quiz.title }}{% endblock %}
+
+{% block body %}
+<div data-controller="quiz-timer answer-autosave"
+     data-quiz-timer-remaining-value="{{ remainingSeconds }}"
+     data-answer-autosave-url-value="{{ path('app_student_attempt_answer', {id: attempt.id}) }}"
+     data-answer-autosave-csrf-value="{{ csrf_token('attempt_answer_' ~ attempt.id) }}">
+
+    <!-- Sticky quiz bar -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4 sticky-top" style="top: 72px; z-index: 100;">
+        <div class="card-body py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge bg-indigo-subtle text-indigo fs-6 px-3 py-2" data-quiz-timer-target="display">
+                    <i class="bi bi-stopwatch me-1"></i>--:--
+                </span>
+                <span class="small text-muted">
+                    <strong data-answer-autosave-target="counter">{{ attempt.answeredCount }}</strong> / {{ attempt.attemptAnswers|length }} répondue(s)
+                </span>
+                <span class="badge bg-light text-secondary border small" data-answer-autosave-target="saveStatus">
+                    Sauvegarde auto prête
+                </span>
+            </div>
+            <form method="post" action="{{ path('app_student_attempt_submit', {id: attempt.id}) }}" data-quiz-timer-target="form">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit_attempt_' ~ attempt.id) }}">
+                <button type="submit" class="btn btn-success btn-sm px-4 fw-semibold" onclick="return confirm('Soumettre définitivement votre tentative ?');">
+                    <i class="bi bi-check2-circle me-1"></i>Soumettre le quiz
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {% for aa in attempt.attemptAnswers %}
+        {% set q = aa.question %}
+        {% set selectedIds = aa.selectedAnswerIds %}
+        {% set isMulti = q.type.value == 'multiple_choice' %}
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+            <div class="card-body p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <span class="badge bg-indigo text-white">Question {{ aa.position }}</span>
+                    <div class="d-flex gap-1">
+                        <span class="badge bg-light text-dark border x-small">{{ q.type.label }}</span>
+                        <span class="badge {{ q.difficulty.badgeClass }} x-small">{{ q.difficulty.label }}</span>
+                        {% for comp in q.competencies %}
+                            <span class="badge bg-indigo-subtle text-indigo x-small">{{ comp.name }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <h5 class="fw-semibold mb-3">{{ q.statement }}</h5>
+
+                <div class="d-flex flex-column gap-2" data-question-group="{{ q.id }}">
+                    {% for answer in q.answers %}
+                        <label class="answer-option d-flex align-items-center gap-3 p-3 rounded-3 border">
+                            <input class="form-check-input mt-0"
+                                   type="{{ isMulti ? 'checkbox' : 'radio' }}"
+                                   name="q_{{ q.id }}"
+                                   value="{{ answer.id }}"
+                                   data-question-id="{{ q.id }}"
+                                   data-action="change->answer-autosave#save"
+                                   {% if answer.id in selectedIds %}checked{% endif %}>
+                            <span>{{ answer.text }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+
+    <div class="text-end mb-5">
+        <form method="post" action="{{ path('app_student_attempt_submit', {id: attempt.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('submit_attempt_' ~ attempt.id) }}">
+            <button type="submit" class="btn btn-success btn-lg px-5 fw-semibold" onclick="return confirm('Soumettre définitivement votre tentative ?');">
+                <i class="bi bi-send-check me-2"></i>Finaliser et corriger
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

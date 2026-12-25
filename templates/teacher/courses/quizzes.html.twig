@@ -1,0 +1,106 @@
+{% extends 'base.html.twig' %}
+{% block title %}Quiz — {{ course.title }}{% endblock %}
+{% block page_title %}{{ course.title }}{% endblock %}
+
+{% block body %}
+{% include 'teacher/courses/_tabs.html.twig' %}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        {% for quiz in course.quizzes %}
+            <div class="card border-0 shadow-sm rounded-4 mb-3">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <h6 class="fw-bold mb-0">
+                                {{ quiz.title }}
+                                {% if quiz.isLocked %}
+                                    <span class="badge bg-secondary-subtle text-secondary ms-1 x-small"><i class="bi bi-lock-fill"></i> Verrouillé</span>
+                                {% endif %}
+                                {% if quiz.isRemediation %}
+                                    <span class="badge bg-warning-subtle text-warning-emphasis ms-1 x-small">Remédiation</span>
+                                {% endif %}
+                            </h6>
+                            <div class="x-small text-muted mt-1">
+                                {{ quiz.opensAt|date('d/m H:i') }} → {{ quiz.closesAt|date('d/m H:i') }} ·
+                                {{ quiz.durationMinutes }} min · {{ quiz.maxAttempts }} tentative(s) ·
+                                {{ quiz.totalPlannedQuestions }} question(s) · {{ quiz.attempts|length }} passage(s)
+                            </div>
+                        </div>
+                        <div class="d-flex gap-1">
+                            <a href="{{ path('app_teacher_quiz_export_csv', {id: course.id, quizId: quiz.id}) }}" class="btn btn-sm btn-outline-success" title="Export CSV">
+                                <i class="bi bi-filetype-csv"></i>
+                            </a>
+                            <form method="post" action="{{ path('app_teacher_quiz_duplicate', {id: course.id, quizId: quiz.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('dup_quiz_' ~ quiz.id) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-primary" title="Dupliquer"><i class="bi bi-files"></i></button>
+                            </form>
+                            {% if quiz.isOpen %}
+                                <form method="post" action="{{ path('app_teacher_quiz_close', {id: course.id, quizId: quiz.id}) }}" onsubmit="return confirm('Fermer ce quiz immédiatement ?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('close_quiz_' ~ quiz.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Fermer"><i class="bi bi-stop-circle"></i></button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mt-2">
+                        {% for rule in quiz.rules %}
+                            <span class="badge bg-indigo-subtle text-indigo x-small">
+                                {{ rule.numberOfQuestions }}× {{ rule.competency.name }}{% if rule.difficulty %} ({{ rule.difficulty.label }}){% endif %}
+                            </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-light border small">Aucun quiz créé pour ce cours.</div>
+        {% endfor %}
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Créer un quiz</h5>
+                {{ form_start(form) }}
+                    {{ form_row(form.title) }}
+                    {{ form_row(form.description) }}
+                    <div class="row g-2">
+                        <div class="col-6">{{ form_row(form.opensAt) }}</div>
+                        <div class="col-6">{{ form_row(form.closesAt) }}</div>
+                        <div class="col-6">{{ form_row(form.durationMinutes) }}</div>
+                        <div class="col-6">{{ form_row(form.maxAttempts) }}</div>
+                    </div>
+                    {{ form_row(form.isRemediation) }}
+
+                    <div class="border-top pt-3 mt-2 mb-3">
+                        <div class="small fw-semibold mb-2">Règles de tirage aléatoire :</div>
+                        {% for comp in competencies %}
+                            <div class="row g-1 align-items-center mb-2">
+                                <div class="col-6 x-small fw-medium text-truncate">
+                                    <input type="hidden" name="rule_competency[]" value="{{ comp.id }}">
+                                    {{ comp.name }} <span class="text-muted">({{ comp.questions|length }})</span>
+                                </div>
+                                <div class="col-3">
+                                    <input type="number" name="rule_count[]" value="1" min="0" max="20" class="form-control form-control-sm">
+                                </div>
+                                <div class="col-3">
+                                    <select name="rule_difficulty[]" class="form-select form-select-sm">
+                                        <option value="">Toutes</option>
+                                        <option value="easy">Facile</option>
+                                        <option value="medium">Moyen</option>
+                                        <option value="hard">Diff.</option>
+                                    </select>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="x-small text-danger">Créez d'abord des compétences et des questions.</div>
+                        {% endfor %}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100" {% if competencies|length == 0 %}disabled{% endif %}>Publier le quiz</button>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

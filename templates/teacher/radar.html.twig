@@ -1,0 +1,109 @@
+{% extends 'base.html.twig' %}
+{% block title %}Radar de décrochage{% endblock %}
+{% block page_title %}Radar de détection précoce du décrochage{% endblock %}
+
+{% block body %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="kpi-card border-start border-4 border-success">
+            <div><div class="kpi-value text-success">{{ zonesCount.green }}</div><div class="kpi-label">Vert (&lt; 35) — Suivi normal</div></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card border-start border-4 border-warning">
+            <div><div class="kpi-value text-warning-emphasis">{{ zonesCount.orange }}</div><div class="kpi-label">Orange (35–59) — À surveiller</div></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card border-start border-4 border-danger">
+            <div><div class="kpi-value text-danger">{{ zonesCount.red }}</div><div class="kpi-label">Rouge (≥ 60) — À contacter</div></div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+            <form method="get" class="row g-2 flex-grow-1">
+                <div class="col-md-5">
+                    <label class="form-label x-small fw-semibold mb-1">Filtrer par cours</label>
+                    <select name="course" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">Tous mes cours</option>
+                        {% for c in courses %}
+                            <option value="{{ c.id }}" {% if selectedCourse and selectedCourse.id == c.id %}selected{% endif %}>{{ c.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label x-small fw-semibold mb-1">Zone de risque</label>
+                    <select name="zone" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">Toutes les zones</option>
+                        <option value="red" {% if selectedZone and selectedZone.value == 'red' %}selected{% endif %}>Rouge (≥ 60)</option>
+                        <option value="orange" {% if selectedZone and selectedZone.value == 'orange' %}selected{% endif %}>Orange (35–59)</option>
+                        <option value="green" {% if selectedZone and selectedZone.value == 'green' %}selected{% endif %}>Vert (&lt; 35)</option>
+                    </select>
+                </div>
+            </form>
+
+            <form method="post" action="{{ path('app_teacher_radar_recompute') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('recompute_risk') }}">
+                <button type="submit" class="btn btn-sm btn-primary">
+                    <i class="bi bi-arrow-clockwise me-1"></i>Recalculer les scores
+                </button>
+            </form>
+        </div>
+        <div class="x-small text-muted mt-3">
+            Formule : <code>Risque = 100 × (0,35·E + 0,25·I + 0,25·N + 0,15·P)</code> — E : Échec · I : Inactivité (/14 j) · N : Non-participation · P : Progression ressources
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Étudiant</th>
+                    <th>Cours</th>
+                    <th>Score</th>
+                    <th>Zone</th>
+                    <th title="Échec (35%)">E (35%)</th>
+                    <th title="Inactivité (25%)">I (25%)</th>
+                    <th title="Non-participation (25%)">N (25%)</th>
+                    <th title="Progression ressources (15%)">P (15%)</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in enrollments %}
+                    {% set ind = e.riskIndicators ?? {} %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">{{ e.student.fullName }}</div>
+                            <div class="x-small text-muted">{{ e.student.email }}</div>
+                        </td>
+                        <td class="text-muted">{{ e.course.title|slice(0, 26) }}</td>
+                        <td class="fw-bold fs-6">{{ e.riskScore !== null ? e.riskScore|number_format(1, ',', ' ') : '—' }}</td>
+                        <td><span class="badge {{ e.riskZone.badgeClass }}">{{ e.riskZone.label }}</span></td>
+                        <td>{{ ind.E is defined ? (ind.E * 100)|number_format(0) ~ ' %' : '—' }}</td>
+                        <td>{{ ind.daysInactive is defined ? ind.daysInactive|number_format(0) ~ ' j' : '—' }}</td>
+                        <td>{{ ind.dueQuizzes is defined ? ind.dueQuizzesMissed ~ '/' ~ ind.dueQuizzes : '—' }}</td>
+                        <td>{{ ind.publishedResources is defined ? ind.viewedResources ~ '/' ~ ind.publishedResources : '—' }}</td>
+                        <td class="text-end text-nowrap">
+                            <a href="{{ path('app_teacher_student_sheet', {id: e.course.id, studentId: e.student.id}) }}" class="btn btn-sm btn-outline-primary me-1">Fiche</a>
+                            <form method="post" action="{{ path('app_teacher_encourage_student', {id: e.course.id, studentId: e.student.id}) }}" class="d-inline">
+                                <input type="hidden" name="_token" value="{{ csrf_token('encourage_' ~ e.student.id) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-success" title="Envoyer un message d'encouragement en temps réel">
+                                    <i class="bi bi-chat-heart"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="9" class="text-center text-muted py-4">Aucune inscription correspondant aux filtres.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

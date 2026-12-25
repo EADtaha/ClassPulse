@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+{% block title %}Chapitres — {{ course.title }}{% endblock %}
+{% block page_title %}{{ course.title }}{% endblock %}
+
+{% block body %}
+{% include 'teacher/courses/_tabs.html.twig' %}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Chapitres ordonnés</h5>
+                <div class="list-group list-group-flush">
+                    {% for ch in course.chapters %}
+                        <div class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <div class="fw-semibold">
+                                    <span class="badge bg-indigo-subtle text-indigo me-1">#{{ ch.position }}</span>
+                                    {{ ch.title }}
+                                </div>
+                                {% if ch.description %}<div class="small text-muted mt-1">{{ ch.description }}</div>{% endif %}
+                                <div class="x-small text-muted mt-1">{{ ch.resources|length }} ressource(s) · {{ ch.competencies|length }} compétence(s)</div>
+                            </div>
+                            <form method="post" action="{{ path('app_teacher_chapter_delete', {id: course.id, chapterId: ch.id}) }}" onsubmit="return confirm('Supprimer ce chapitre et ses ressources ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('del_chapter_' ~ ch.id) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </div>
+                    {% else %}
+                        <div class="text-muted small py-3">Aucun chapitre défini.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Ajouter un chapitre</h5>
+                {{ form_start(form) }}
+                    {{ form_row(form.title) }}
+                    {{ form_row(form.position) }}
+                    {{ form_row(form.description) }}
+                    <button type="submit" class="btn btn-primary w-100">Ajouter le chapitre</button>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

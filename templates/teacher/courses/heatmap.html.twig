@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+{% block title %}Carte thermique — {{ course.title }}{% endblock %}
+{% block page_title %}{{ course.title }}{% endblock %}
+
+{% block body %}
+{% include 'teacher/courses/_tabs.html.twig' %}
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h5 class="fw-bold mb-0">Carte thermique des compétences</h5>
+            <div class="d-flex gap-2 x-small">
+                <span class="badge bg-danger-subtle text-danger">&lt; 50 % Non acquise</span>
+                <span class="badge bg-warning-subtle text-warning-emphasis">50–79 % En cours</span>
+                <span class="badge bg-success-subtle text-success">≥ 80 % Acquise</span>
+                <span class="badge bg-light text-muted border">— Non évaluée</span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle small mb-0 text-center">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-start">Étudiant</th>
+                        {% for comp in competencies %}
+                            <th>{{ comp.name }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                        <tr>
+                            <td class="text-start fw-semibold text-nowrap">
+                                <a href="{{ path('app_teacher_student_sheet', {id: course.id, studentId: student.id}) }}" class="text-decoration-none text-dark">
+                                    {{ student.fullName }}
+                                </a>
+                            </td>
+                            {% for comp in competencies %}
+                                {% set m = matrix[student.id][comp.id] ?? null %}
+                                {% if m and m.percentage is not null %}
+                                    {% set cellClass = m.status.value == 'acquired' ? 'heatmap-green' : (m.status.value == 'in_progress' ? 'heatmap-orange' : 'heatmap-red') %}
+                                    <td class="{{ cellClass }} fw-bold">{{ m.percentage|number_format(0) }} %</td>
+                                {% else %}
+                                    <td class="text-muted bg-light">—</td>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="{{ competencies|length + 1 }}" class="text-muted py-4">Aucun étudiant inscrit.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

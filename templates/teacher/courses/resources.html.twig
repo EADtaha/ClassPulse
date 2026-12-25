@@ -1,0 +1,106 @@
+{% extends 'base.html.twig' %}
+{% block title %}Ressources — {{ course.title }}{% endblock %}
+{% block page_title %}{{ course.title }}{% endblock %}
+
+{% block body %}
+{% include 'teacher/courses/_tabs.html.twig' %}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Supports publiés</h5>
+                    <span class="badge bg-light text-secondary border small">Stockage : {{ driver|upper }}</span>
+                </div>
+                {% for ch in course.chapters %}
+                    <div class="mb-3">
+                        <div class="fw-semibold small text-indigo mb-2">Chapitre {{ ch.position }} — {{ ch.title }}</div>
+                        {% for res in ch.resources %}
+                            <div class="d-flex justify-content-between align-items-center gap-2 py-2 border-bottom">
+                                <div>
+                                    <div class="small fw-medium">
+                                        <i class="bi bi-{{ res.type.value == 'link' ? 'link-45deg text-primary' : 'file-earmark-pdf text-danger' }} me-1"></i>
+                                        {{ res.title }}
+                                        {% if res.type.value == 'file' %}
+                                            <span class="text-muted x-small">({{ res.formattedSize }})</span>
+                                        {% endif %}
+                                    </div>
+                                    <div>
+                                        {% for comp in res.competencies %}
+                                            <span class="badge bg-light text-secondary x-small me-1">{{ comp.name }}</span>
+                                        {% endfor %}
+                                        <span class="x-small text-muted ms-1">{{ res.views|length }} vue(s)</span>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-1">
+                                    <a href="{{ path('app_resource_download', {id: res.id}) }}" class="btn btn-sm btn-outline-secondary" {% if res.type.value == 'link' %}target="_blank"{% endif %}><i class="bi bi-download"></i></a>
+                                    <form method="post" action="{{ path('app_teacher_resource_delete', {id: course.id, resourceId: res.id}) }}" onsubmit="return confirm('Supprimer cette ressource ?');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('del_res_' ~ res.id) }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="x-small text-muted mb-2">Aucune ressource dans ce chapitre.</div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="alert alert-warning small">Créez d'abord au moins un chapitre pour déposer des ressources.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Déposer une ressource</h5>
+                <form method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="_token" value="{{ csrf_token('upload_resource_' ~ course.id) }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Titre</label>
+                        <input type="text" name="title" class="form-control" required placeholder="Ex. Cours Chapitre 1 — Pointeurs">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Chapitre</label>
+                        <select name="chapter_id" class="form-select" required>
+                            {% for ch in course.chapters %}
+                                <option value="{{ ch.id }}">{{ ch.position }}. {{ ch.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Type</label>
+                        <select name="type" class="form-select" id="resTypeSelect" onchange="document.getElementById('fileBox').classList.toggle('d-none', this.value==='link'); document.getElementById('linkBox').classList.toggle('d-none', this.value!=='link');">
+                            <option value="file">Fichier (PDF, DOCX, PPTX ≤ 20 Mo)</option>
+                            <option value="link">Lien externe (URL)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="fileBox">
+                        <label class="form-label small fw-semibold">Fichier</label>
+                        <input type="file" name="file" class="form-control" accept=".pdf,.docx,.pptx">
+                        <div class="form-text x-small">Stocké hors de <code>public/</code> avec clé UUID et URL pré-signée temporaire.</div>
+                    </div>
+                    <div class="mb-3 d-none" id="linkBox">
+                        <label class="form-label small fw-semibold">URL externe</label>
+                        <input type="url" name="url" class="form-control" placeholder="https://…">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Compétences liées</label>
+                        <div class="border rounded-3 p-2" style="max-height: 150px; overflow-y: auto;">
+                            {% for comp in course.competencies %}
+                                <div class="form-check small">
+                                    <input class="form-check-input" type="checkbox" name="competencies[]" value="{{ comp.id }}" id="rcomp_{{ comp.id }}">
+                                    <label class="form-check-label" for="rcomp_{{ comp.id }}">{{ comp.name }}</label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100" {% if course.chapters|length == 0 %}disabled{% endif %}>Publier la ressource</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

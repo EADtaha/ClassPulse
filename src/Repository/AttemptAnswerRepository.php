@@ -8,9 +8,7 @@ use App\Entity\AttemptAnswer;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
-/**
- * @extends ServiceEntityRepository<AttemptAnswer>
- */
+/** @extends ServiceEntityRepository<AttemptAnswer> */
 class AttemptAnswerRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)

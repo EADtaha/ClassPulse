@@ -1,0 +1,148 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block page_title %}{{ course.title }}{% endblock %}
+
+{% block body %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <span class="badge bg-indigo-subtle text-indigo me-1">{{ course.category.name }}</span>
+        <span class="badge bg-light text-dark">{{ course.level }}</span>
+        <span class="text-muted small ms-2"><i class="bi bi-person me-1"></i>{{ course.teacher.fullName }}</span>
+    </div>
+    <a href="{{ path('app_student_radar', {course: course.id}) }}" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-radar me-1"></i>Voir mon radar sur ce cours
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h5 class="fw-bold mb-3"><i class="bi bi-layers text-indigo me-2"></i>Chapitres & Ressources</h5>
+        {% for chapter in course.chapters %}
+            <div class="card border-0 shadow-sm rounded-4 mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold mb-0">Chapitre {{ chapter.position }} — {{ chapter.title }}</h6>
+                    </div>
+                    {% if chapter.description %}
+                        <p class="small text-muted mb-3">{{ chapter.description }}</p>
+                    {% endif %}
+                    <div class="list-group list-group-flush">
+                        {% for res in chapter.resources %}
+                            {% set isViewed = res.id in viewedIds %}
+                            <div class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+                                <div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="bi bi-{{ res.type.value == 'link' ? 'link-45deg text-primary' : 'file-earmark-pdf text-danger' }} fs-5"></i>
+                                        <span class="fw-medium small">{{ res.title }}</span>
+                                        {% if isViewed %}
+                                            <span class="badge bg-success-subtle text-success x-small"><i class="bi bi-check2"></i> Consultée</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="mt-1">
+                                        {% for comp in res.competencies %}
+                                            <span class="badge bg-light text-secondary x-small me-1">{{ comp.name }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <a href="{{ path('app_resource_download', {id: res.id}) }}" class="btn btn-sm btn-outline-secondary text-nowrap" {% if res.type.value == 'link' %}target="_blank"{% endif %}>
+                                    <i class="bi bi-{{ res.type.value == 'link' ? 'box-arrow-up-right' : 'download' }} me-1"></i>
+                                    {{ res.type.value == 'link' ? 'Ouvrir' : res.formattedSize }}
+                                </a>
+                            </div>
+                        {% else %}
+                            <div class="small text-muted py-2">Aucune ressource publiée dans ce chapitre.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-light border">Aucun chapitre pour le moment.</div>
+        {% endfor %}
+    </div>
+
+    <div class="col-lg-5">
+        <h5 class="fw-bold mb-3"><i class="bi bi-patch-question text-success me-2"></i>Quiz du cours</h5>
+        {% for info in quizInfos %}
+            {% set quiz = info.quiz %}
+            <div class="card border-0 shadow-sm rounded-4 mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                        <h6 class="fw-bold mb-0">{{ quiz.title }}</h6>
+                        {% if quiz.isOpen %}
+                            <span class="badge bg-success-subtle text-success">Ouvert</span>
+                        {% elseif quiz.isClosed %}
+                            <span class="badge bg-secondary-subtle text-secondary">Fermé</span>
+                        {% else %}
+                            <span class="badge bg-info-subtle text-info">À venir</span>
+                        {% endif %}
+                    </div>
+                    {% if quiz.isRemediation %}
+                        <span class="badge bg-warning-subtle text-warning-emphasis mb-2 x-small">Remédiation</span>
+                    {% endif %}
+                    <div class="x-small text-muted mb-2">
+                        <i class="bi bi-clock me-1"></i>{{ quiz.durationMinutes }} min ·
+                        <i class="bi bi-question-circle ms-1 me-1"></i>{{ quiz.totalPlannedQuestions }} questions ·
+                        Tentatives : {{ info.usedAttempts }}/{{ quiz.maxAttempts }}
+                    </div>
+                    <div class="x-small text-muted mb-3">
+                        Du {{ quiz.opensAt|date('d/m H:i') }} au {{ quiz.closesAt|date('d/m H:i') }}
+                    </div>
+
+                    {% if info.bestScore is not null %}
+                        <div class="small mb-2">Meilleure note : <strong class="text-indigo">{{ info.bestScore|number_format(1, ',', ' ') }} %</strong></div>
+                    {% endif %}
+
+                    {% if info.activeAttempt %}
+                        <a href="{{ path('app_student_attempt_take', {id: info.activeAttempt.id}) }}" class="btn btn-warning btn-sm w-100 fw-semibold">
+                            <i class="bi bi-play-fill me-1"></i>Reprendre ma tentative en cours
+                        </a>
+                    {% elseif quiz.isOpen and info.usedAttempts < quiz.maxAttempts %}
+                        <form method="post" action="{{ path('app_student_quiz_start', {id: quiz.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('start_quiz_' ~ quiz.id) }}">
+                            <button type="submit" class="btn btn-primary btn-sm w-100">
+                                <i class="bi bi-play-circle me-1"></i>Démarrer le quiz
+                            </button>
+                        </form>
+                    {% endif %}
+
+                    {% if info.attempts|length > 0 %}
+                        <div class="mt-2 pt-2 border-top d-flex flex-wrap gap-1">
+                            {% for a in info.attempts %}
+                                {% if a.isSubmitted %}
+                                    <a href="{{ path('app_student_attempt_result', {id: a.id}) }}" class="badge bg-light text-dark text-decoration-none border">
+                                        Tentative : {{ a.score|number_format(0) }} %
+                                    </a>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-light border small">Aucun quiz publié pour le moment.</div>
+        {% endfor %}
+
+        <h5 class="fw-bold mt-4 mb-3"><i class="bi bi-stars text-indigo me-2"></i>Ma maîtrise dans ce cours</h5>
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body">
+                {% for m in masteries %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-medium">{{ m.competency.name }}</span>
+                            <span class="badge {{ m.status.badgeClass }}">
+                                {{ m.percentage is not null ? m.percentage|number_format(0) ~ ' %' : m.status.label }}
+                            </span>
+                        </div>
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar bg-{{ m.status.value == 'acquired' ? 'success' : (m.status.value == 'in_progress' ? 'warning' : 'danger') }}"
+                                 style="width: {{ m.percentage ?? 0 }}%"></div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="small text-muted">Aucune compétence évaluée pour le moment.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

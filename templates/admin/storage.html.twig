@@ -1,0 +1,63 @@
+{% extends 'base.html.twig' %}
+{% block title %}Espace de stockage{% endblock %}
+{% block page_title %}Espace de stockage des ressources{% endblock %}
+
+{% block body %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-indigo-subtle text-indigo"><i class="bi bi-cloud"></i></div>
+            <div>
+                <div class="kpi-value fs-4">{{ driver|upper }}</div>
+                <div class="kpi-label">Adaptateur actif (Flysystem / S3)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-file-earmark-pdf"></i></div>
+            <div>
+                <div class="kpi-value">{{ stats.count }}</div>
+                <div class="kpi-label">Fichiers stockés</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-hdd"></i></div>
+            <div>
+                <div class="kpi-value">{{ (stats.totalBytes / 1048576)|number_format(2, ',', ' ') }} Mo</div>
+                <div class="kpi-label">Volume total occupé</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body">
+        <h5 class="fw-bold mb-3">Répartition par cours</h5>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr><th>Cours</th><th>Nombre de fichiers</th><th>Taille totale</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in byCourse %}
+                        <tr>
+                            <td class="fw-semibold">{{ row.title }}</td>
+                            <td>{{ row.fileCount }}</td>
+                            <td>{{ (row.totalBytes / 1024)|number_format(1, ',', ' ') }} Ko</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="3" class="text-center text-muted py-4">Aucun fichier stocké pour le moment.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="alert alert-light border small mt-3 mb-0">
+            <i class="bi bi-shield-lock text-success me-1"></i>
+            Aucun fichier binaire n'est stocké en base de données ni dans <code>public/</code>. Les clés UUID (<code>courses/{id}/resources/{uuid}.{ext}</code>) sont servies via des URL pré-signées temporaires (5 min) après validation par <code>ResourceVoter</code>.
+        </div>
+    </div>
+</div>
+{% endblock %}

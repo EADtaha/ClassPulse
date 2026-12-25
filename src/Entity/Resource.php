@@ -10,6 +10,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ResourceRepository::class)]
 class Resource
@@ -19,13 +20,16 @@ class Resource
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(length: 180)]
+    #[Assert\NotBlank(message: 'Le titre de la ressource est obligatoire.')]
+    #[Assert\Length(max: 180)]
     private string $title = '';
 
     #[ORM\Column(enumType: ResourceType::class)]
-    private ResourceType $type = ResourceType::File;
+    private ResourceType $type = ResourceType::FILE;
 
-    #[ORM\Column(length: 500, nullable: true)]
+    #[ORM\Column(length: 1000, nullable: true)]
+    #[Assert\Url(message: 'URL invalide.')]
     private ?string $url = null;
 
     #[ORM\Column(length: 255, nullable: true)]
@@ -34,34 +38,36 @@ class Resource
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $originalName = null;
 
-    #[ORM\Column(length: 100, nullable: true)]
+    #[ORM\Column(length: 120, nullable: true)]
     private ?string $mimeType = null;
 
-    #[ORM\Column(nullable: true)]
-    private ?int $sizeBytes = null;
+    #[ORM\Column(type: Types::BIGINT, nullable: true)]
+    private ?string $sizeBytes = null;
 
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $checksum = null;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $publishedAt = null;
 
-    #[ORM\ManyToOne(targetEntity: Chapter::class, inversedBy: 'resources')]
-    #[ORM\JoinColumn(nullable: false)]
-    private Chapter $chapter;
+    #[ORM\ManyToOne(inversedBy: 'resources')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?Chapter $chapter = null;
 
     /** @var Collection<int, Competency> */
     #[ORM\ManyToMany(targetEntity: Competency::class, inversedBy: 'resources')]
+    #[ORM\JoinTable(name: 'resource_competency')]
     private Collection $competencies;
 
     /** @var Collection<int, ResourceView> */
     #[ORM\OneToMany(targetEntity: ResourceView::class, mappedBy: 'resource', orphanRemoval: true)]
-    private Collection $resourceViews;
+    private Collection $views;
 
     public function __construct()
     {
+        $this->publishedAt = new \DateTimeImmutable();
         $this->competencies = new ArrayCollection();
-        $this->resourceViews = new ArrayCollection();
+        $this->views = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -76,7 +82,7 @@ class Resource
 
     public function setTitle(string $title): static
     {
-        $this->title = $title;
+        $this->title = trim($title);
 
         return $this;
     }
@@ -100,7 +106,7 @@ class Resource
 
     public function setUrl(?string $url): static
     {
-        $this->url = $url;
+        $this->url = $url !== null ? trim($url) : null;
 
         return $this;
     }
@@ -143,14 +149,27 @@ class Resource
 
     public function getSizeBytes(): ?int
     {
-        return $this->sizeBytes;
+        return $this->sizeBytes !== null ? (int) $this->sizeBytes : null;
     }
 
     public function setSizeBytes(?int $sizeBytes): static
     {
-        $this->sizeBytes = $sizeBytes;
+        $this->sizeBytes = $sizeBytes !== null ? (string) $sizeBytes : null;
 
         return $this;
+    }
+
+    public function getFormattedSize(): string
+    {
+        $bytes = $this->getSizeBytes();
+        if ($bytes === null || $bytes === 0) {
+            return '—';
+        }
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 2, ',', ' ') . ' Mo';
+        }
+
+        return number_format(max(1, (int) round($bytes / 1024)), 0, ',', ' ') . ' Ko';
     }
 
     public function getChecksum(): ?string
@@ -177,16 +196,28 @@ class Resource
         return $this;
     }
 
-    public function getChapter(): Chapter
+    public function isPublished(?\DateTimeImmutable $now = null): bool
+    {
+        $now ??= new \DateTimeImmutable();
+
+        return $this->publishedAt !== null && $this->publishedAt <= $now;
+    }
+
+    public function getChapter(): ?Chapter
     {
         return $this->chapter;
     }
 
-    public function setChapter(Chapter $chapter): static
+    public function setChapter(?Chapter $chapter): static
     {
         $this->chapter = $chapter;
 
         return $this;
+    }
+
+    public function getCourse(): ?Course
+    {
+        return $this->chapter?->getCourse();
     }
 
     /** @return Collection<int, Competency> */
@@ -212,8 +243,17 @@ class Resource
     }
 
     /** @return Collection<int, ResourceView> */
-    public function getResourceViews(): Collection
+    public function getViews(): Collection
     {
-        return $this->resourceViews;
+        return $this->views;
+    }
+
+    public function getFileExtension(): string
+    {
+        if ($this->originalName !== null) {
+            return strtoupper(pathinfo($this->originalName, PATHINFO_EXTENSION));
+        }
+
+        return $this->type === ResourceType::LINK ? 'LIEN' : 'DOC';
     }
 }

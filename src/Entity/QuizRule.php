@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\Enum\QuestionDifficulty;
 use App\Repository\QuizRuleRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: QuizRuleRepository::class)]
 class QuizRule
@@ -17,18 +18,20 @@ class QuizRule
     private ?int $id = null;
 
     #[ORM\Column]
-    private int $numberOfQuestions = 1;
+    #[Assert\Positive(message: 'Le nombre de questions doit être supérieur à 0.')]
+    #[Assert\LessThanOrEqual(50)]
+    private int $numberOfQuestions = 2;
 
     #[ORM\Column(enumType: QuestionDifficulty::class, nullable: true)]
     private ?QuestionDifficulty $difficulty = null;
 
-    #[ORM\ManyToOne(targetEntity: Quiz::class, inversedBy: 'quizRules')]
-    #[ORM\JoinColumn(nullable: false)]
-    private Quiz $quiz;
+    #[ORM\ManyToOne(inversedBy: 'rules')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?Quiz $quiz = null;
 
-    #[ORM\ManyToOne(targetEntity: Competency::class, inversedBy: 'quizRules')]
-    #[ORM\JoinColumn(nullable: false)]
-    private Competency $competency;
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?Competency $competency = null;
 
     public function getId(): ?int
     {
@@ -59,24 +62,24 @@ class QuizRule
         return $this;
     }
 
-    public function getQuiz(): Quiz
+    public function getQuiz(): ?Quiz
     {
         return $this->quiz;
     }
 
-    public function setQuiz(Quiz $quiz): static
+    public function setQuiz(?Quiz $quiz): static
     {
         $this->quiz = $quiz;
 
         return $this;
     }
 
-    public function getCompetency(): Competency
+    public function getCompetency(): ?Competency
     {
         return $this->competency;
     }
 
-    public function setCompetency(Competency $competency): static
+    public function setCompetency(?Competency $competency): static
     {
         $this->competency = $competency;
 

@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+{% block title %}Erreur serveur (500){% endblock %}
+{% block page_title %}Erreur serveur{% endblock %}
+{% block body %}
+    <div class="text-center py-5">
+        <div class="display-1 fw-bold text-warning">500</div>
+        <h2 class="h4 mt-2">Une erreur interne est survenue</h2>
+        <p class="text-muted">Nos équipes en ont été informées. Veuillez réessayer dans un instant.</p>
+        <a href="{{ path('app_home') }}" class="btn btn-primary mt-2">Retour à l'accueil</a>
+    </div>
+{% endblock %}
+{% block public_body %}{{ block('body') }}{% endblock %}

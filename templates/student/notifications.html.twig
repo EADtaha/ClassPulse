@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Mes notifications{% endblock %}
+
+{% block body %}
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="text-muted small">{{ unreadCount }} non lue(s)</span>
+            {% if unreadCount > 0 %}
+                <form method="post" action="{{ path('app_notifications_read_all') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('notif_read_all') }}">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Tout marquer comme lu</button>
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="list-group list-group-flush">
+            {% for n in notifications %}
+                <div class="list-group-item px-2 py-3 d-flex justify-content-between align-items-center gap-3 {% if not n.isRead %}bg-indigo-soft rounded-3 mb-1{% endif %}">
+                    <div>
+                        <span class="badge bg-light text-dark border me-1 text-uppercase x-small">{{ n.type }}</span>
+                        <span class="small {% if not n.isRead %}fw-semibold{% endif %}">{{ n.message }}</span>
+                        <div class="x-small text-muted mt-1">{{ n.createdAt|date('d/m/Y à H:i') }}</div>
+                    </div>
+                    <form method="post" action="{{ path('app_notification_mark_read', {id: n.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('notif_read_' ~ n.id) }}">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">
+                            {{ n.link ? 'Ouvrir' : 'Lu' }}
+                        </button>
+                    </form>
+                </div>
+            {% else %}
+                <div class="text-center text-muted py-5 small">Aucune notification pour le moment.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

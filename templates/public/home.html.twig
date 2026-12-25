@@ -1,0 +1,97 @@
+{% extends 'base.html.twig' %}
+{% block title %}Accueil{% endblock %}
+
+{% block public_body %}
+<section class="hero-section">
+    <div class="container py-5">
+        <div class="row align-items-center g-5 py-lg-4">
+            <div class="col-lg-7">
+                <span class="badge rounded-pill bg-indigo-subtle text-indigo px-3 py-2 mb-3 fw-semibold">
+                    <i class="bi bi-mortarboard me-1"></i> EMSI · Filière 3IIR · Mini-LMS Symfony 7.4 LTS
+                </span>
+                <h1 class="display-4 fw-extrabold tracking-tight text-dark mb-3">
+                    L'apprentissage par <span class="text-indigo">compétences</span> qui détecte le décrochage tôt.
+                </h1>
+                <p class="lead text-secondary mb-4">
+                    ClassPulse transforme vos quiz en indicateurs pédagogiques exploitables : maîtrise par compétence avec fenêtre glissante, parcours de remédiation ciblé et radar de risque en temps réel.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{{ path('app_register') }}" class="btn btn-primary btn-lg px-4 shadow-sm">
+                        <i class="bi bi-person-plus me-2"></i> Créer un compte étudiant
+                    </a>
+                    <a href="{{ path('app_login') }}" class="btn btn-outline-secondary btn-lg px-4">
+                        <i class="bi bi-box-arrow-in-right me-2"></i> Se connecter
+                    </a>
+                </div>
+                <div class="row g-3 mt-4 pt-3 border-top">
+                    <div class="col-4">
+                        <div class="h3 fw-bold text-indigo mb-0">{{ coursesCount }}</div>
+                        <div class="small text-muted">Cours publiés</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="h3 fw-bold text-indigo mb-0">{{ studentsCount }}</div>
+                        <div class="small text-muted">Étudiants inscrits</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="h3 fw-bold text-indigo mb-0">{{ enrollmentsCount }}</div>
+                        <div class="small text-muted">Inscriptions suivies</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-lg rounded-4 p-4 bg-white">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="fw-bold text-dark">Aperçu des 3 piliers</span>
+                        <span class="badge bg-success-subtle text-success">Live</span>
+                    </div>
+                    <div class="pillar-mini p-3 rounded-3 mb-3 bg-indigo-soft">
+                        <div class="fw-semibold text-indigo"><i class="bi bi-radar me-2"></i>Pilier 1 — Compétences & Remédiation</div>
+                        <div class="small text-secondary mt-1">Fenêtre glissante (2×dernière + précédente) ÷ 3. Ressources suggérées dès &lt; 50 %.</div>
+                    </div>
+                    <div class="pillar-mini p-3 rounded-3 mb-3 bg-rose-soft">
+                        <div class="fw-semibold text-danger"><i class="bi bi-activity me-2"></i>Pilier 2 — Radar de décrochage</div>
+                        <div class="small text-secondary mt-1">Score 0 à 100 combinant échec, inactivité, non-participation et progression.</div>
+                    </div>
+                    <div class="pillar-mini p-3 rounded-3 bg-emerald-soft">
+                        <div class="fw-semibold text-success"><i class="bi bi-shield-check me-2"></i>Pilier 3 — Quiz intègres</div>
+                        <div class="small text-secondary mt-1">Tirage aléatoire sans doublon, chronomètre serveur et autosave réponse par réponse.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5 bg-white border-top">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Cours disponibles sur la plateforme</h2>
+            <p class="text-muted">Rejoignez un cours avec le code d'accès fourni par votre enseignant.</p>
+        </div>
+        <div class="row g-4">
+            {% for course in featuredCourses %}
+                <div class="col-md-6 col-lg-3">
+                    <div class="card h-100 border-0 shadow-sm rounded-4 course-preview-card">
+                        <div class="card-body d-flex flex-column">
+                            <span class="badge bg-indigo-subtle text-indigo align-self-start mb-2">{{ course.category.name }}</span>
+                            <h5 class="card-title fw-bold">{{ course.title }}</h5>
+                            <p class="card-text small text-muted flex-grow-1">{{ course.description|slice(0, 110) }}…</p>
+                            <div class="pt-3 border-top d-flex justify-content-between align-items-center x-small text-muted">
+                                <span><i class="bi bi-person me-1"></i>{{ course.teacher.fullName }}</span>
+                                <span class="badge bg-light text-dark">{{ course.level }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<footer class="py-4 border-top bg-light">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
+        <div><strong>ClassPulse</strong> · Réalisé par Aya Rochdi, Taha El Adlaoui &amp; Douaa Ait Bachtou</div>
+        <div>EMSI · 3IIR · 2026–2027 · Données protégées (Loi 09-08)</div>
+    </div>
+</footer>
+{% endblock %}

@@ -11,6 +11,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: QuestionRepository::class)]
 class Question
@@ -21,27 +22,30 @@ class Question
     private ?int $id = null;
 
     #[ORM\Column(type: Types::TEXT)]
+    #[Assert\NotBlank(message: 'L\'énoncé de la question est obligatoire.')]
     private string $statement = '';
 
     #[ORM\Column(enumType: QuestionType::class)]
-    private QuestionType $type = QuestionType::SingleChoice;
+    private QuestionType $type = QuestionType::SINGLE_CHOICE;
 
     #[ORM\Column(enumType: QuestionDifficulty::class)]
-    private QuestionDifficulty $difficulty = QuestionDifficulty::Medium;
+    private QuestionDifficulty $difficulty = QuestionDifficulty::MEDIUM;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $explanation = null;
 
-    #[ORM\ManyToOne(targetEntity: Course::class, inversedBy: 'questions')]
-    #[ORM\JoinColumn(nullable: false)]
-    private Course $course;
+    #[ORM\ManyToOne(inversedBy: 'questions')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?Course $course = null;
 
     /** @var Collection<int, Competency> */
     #[ORM\ManyToMany(targetEntity: Competency::class, inversedBy: 'questions')]
+    #[ORM\JoinTable(name: 'question_competency')]
     private Collection $competencies;
 
     /** @var Collection<int, Answer> */
-    #[ORM\OneToMany(targetEntity: Answer::class, mappedBy: 'question', orphanRemoval: true)]
+    #[ORM\OneToMany(targetEntity: Answer::class, mappedBy: 'question', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['id' => 'ASC'])]
     private Collection $answers;
 
     public function __construct()
@@ -62,7 +66,7 @@ class Question
 
     public function setStatement(string $statement): static
     {
-        $this->statement = $statement;
+        $this->statement = trim($statement);
 
         return $this;
     }
@@ -103,12 +107,12 @@ class Question
         return $this;
     }
 
-    public function getCourse(): Course
+    public function getCourse(): ?Course
     {
         return $this->course;
     }
 
-    public function setCourse(Course $course): static
+    public function setCourse(?Course $course): static
     {
         $this->course = $course;
 
@@ -151,5 +155,30 @@ class Question
         }
 
         return $this;
+    }
+
+    public function removeAnswer(Answer $answer): static
+    {
+        if ($this->answers->removeElement($answer)) {
+            if ($answer->getQuestion() === $this) {
+                $answer->setQuestion(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /** @return list<int> */
+    public function getCorrectAnswerIds(): array
+    {
+        $ids = [];
+        foreach ($this->answers as $answer) {
+            if ($answer->isCorrect() && $answer->getId() !== null) {
+                $ids[] = $answer->getId();
+            }
+        }
+        sort($ids);
+
+        return $ids;
     }
 }

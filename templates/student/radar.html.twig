@@ -1,0 +1,77 @@
+{% extends 'base.html.twig' %}
+{% block title %}Radar de compétences{% endblock %}
+{% block page_title %}Mon radar de compétences{% endblock %}
+
+{% block body %}
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <select name="course" class="form-select" onchange="this.form.submit()">
+                    <option value="">Tous mes cours</option>
+                    {% for e in enrollments %}
+                        <option value="{{ e.course.id }}" {% if selectedCourse and selectedCourse.id == e.course.id %}selected{% endif %}>{{ e.course.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-7 text-md-end small text-muted">
+                Formule : <strong>(2 × dernière + précédente) ÷ 3</strong> ·
+                <span class="badge bg-danger-subtle text-danger">&lt; 50 % Non acquise</span>
+                <span class="badge bg-warning-subtle text-warning-emphasis">50–79 % En cours</span>
+                <span class="badge bg-success-subtle text-success">≥ 80 % Acquise</span>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Visualisation radar</h5>
+                {% if radarLabels|length >= 3 %}
+                    <div style="height: 360px;"
+                         data-controller="charts"
+                         data-charts-type-value="radar"
+                         data-charts-labels-value="{{ radarLabels|json_encode|e('html_attr') }}"
+                         data-charts-values-value="{{ radarValues|json_encode|e('html_attr') }}">
+                        <canvas data-charts-target="canvas"></canvas>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-radar display-4 opacity-25"></i>
+                        <p class="mt-2 small">Il faut au moins 3 compétences évaluées pour tracer le graphique radar.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Détail par compétence</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle small mb-0">
+                        <thead class="table-light">
+                            <tr><th>Compétence</th><th>Cours</th><th>Maîtrise</th><th>Statut</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for m in masteries %}
+                                <tr>
+                                    <td class="fw-semibold">{{ m.competency.name }}</td>
+                                    <td class="text-muted">{{ m.competency.course.title|slice(0, 26) }}</td>
+                                    <td class="fw-bold">{{ m.percentage is not null ? m.percentage|number_format(1, ',', ' ') ~ ' %' : '—' }}</td>
+                                    <td><span class="badge {{ m.status.badgeClass }}">{{ m.status.label }}</span></td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="4" class="text-center text-muted py-4">Aucune compétence évaluée pour le moment.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

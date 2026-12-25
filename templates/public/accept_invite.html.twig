@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+{% block title %}Activation du compte enseignant{% endblock %}
+{% block public_body %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5 bg-white">
+                <h1 class="h4 fw-bold mb-2">Bienvenue, {{ invitedUser.fullName }}</h1>
+                <p class="small text-muted mb-4">Définissez votre mot de passe pour activer votre compte enseignant (<code>{{ invitedUser.email }}</code>).</p>
+                <form method="post">
+                    <input type="hidden" name="_token" value="{{ csrf_token('invite_' ~ invitedUser.id) }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Nouveau mot de passe</label>
+                        <input type="password" name="password" class="form-control" minlength="8" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold">Confirmer le mot de passe</label>
+                        <input type="password" name="password_confirm" class="form-control" minlength="8" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Activer mon compte</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

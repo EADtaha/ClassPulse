@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\AnswerRepository;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: AnswerRepository::class)]
 class Answer
@@ -16,15 +16,16 @@ class Answer
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(type: Types::TEXT)]
+    #[ORM\Column(length: 500)]
+    #[Assert\NotBlank(message: 'Le texte de la réponse est obligatoire.')]
     private string $text = '';
 
     #[ORM\Column]
     private bool $isCorrect = false;
 
-    #[ORM\ManyToOne(targetEntity: Question::class, inversedBy: 'answers')]
-    #[ORM\JoinColumn(nullable: false)]
-    private Question $question;
+    #[ORM\ManyToOne(inversedBy: 'answers')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?Question $question = null;
 
     public function getId(): ?int
     {
@@ -38,7 +39,7 @@ class Answer
 
     public function setText(string $text): static
     {
-        $this->text = $text;
+        $this->text = trim($text);
 
         return $this;
     }
@@ -55,12 +56,12 @@ class Answer
         return $this;
     }
 
-    public function getQuestion(): Question
+    public function getQuestion(): ?Question
     {
         return $this->question;
     }
 
-    public function setQuestion(Question $question): static
+    public function setQuestion(?Question $question): static
     {
         $this->question = $question;
 

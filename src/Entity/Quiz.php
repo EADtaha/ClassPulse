@@ -9,6 +9,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: QuizRepository::class)]
 class Quiz
@@ -18,20 +19,29 @@ class Quiz
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(length: 180)]
+    #[Assert\NotBlank(message: 'Le titre du quiz est obligatoire.')]
+    #[Assert\Length(max: 180)]
     private string $title = '';
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $description = null;
+
+    #[ORM\Column]
     private \DateTimeImmutable $opensAt;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    #[ORM\Column]
     private \DateTimeImmutable $closesAt;
 
     #[ORM\Column]
-    private int $durationMinutes = 30;
+    #[Assert\Positive(message: 'La durée doit être supérieure à 0 minute.')]
+    #[Assert\LessThanOrEqual(240)]
+    private int $durationMinutes = 20;
 
     #[ORM\Column]
-    private int $maxAttempts = 1;
+    #[Assert\Positive(message: 'Le nombre de tentatives doit être supérieur à 0.')]
+    #[Assert\LessThanOrEqual(20)]
+    private int $maxAttempts = 2;
 
     #[ORM\Column]
     private bool $isRemediation = false;
@@ -39,24 +49,25 @@ class Quiz
     #[ORM\Column]
     private bool $isLocked = false;
 
-    #[ORM\ManyToOne(targetEntity: Course::class, inversedBy: 'quizzes')]
-    #[ORM\JoinColumn(nullable: false)]
-    private Course $course;
+    #[ORM\ManyToOne(inversedBy: 'quizzes')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?Course $course = null;
 
     /** @var Collection<int, QuizRule> */
-    #[ORM\OneToMany(targetEntity: QuizRule::class, mappedBy: 'quiz', orphanRemoval: true)]
-    private Collection $quizRules;
+    #[ORM\OneToMany(targetEntity: QuizRule::class, mappedBy: 'quiz', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    private Collection $rules;
 
     /** @var Collection<int, QuizAttempt> */
-    #[ORM\OneToMany(targetEntity: QuizAttempt::class, mappedBy: 'quiz')]
-    private Collection $quizAttempts;
+    #[ORM\OneToMany(targetEntity: QuizAttempt::class, mappedBy: 'quiz', orphanRemoval: true)]
+    #[ORM\OrderBy(['startedAt' => 'DESC'])]
+    private Collection $attempts;
 
     public function __construct()
     {
         $this->opensAt = new \DateTimeImmutable();
         $this->closesAt = new \DateTimeImmutable('+7 days');
-        $this->quizRules = new ArrayCollection();
-        $this->quizAttempts = new ArrayCollection();
+        $this->rules = new ArrayCollection();
+        $this->attempts = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -71,7 +82,19 @@ class Quiz
 
     public function setTitle(string $title): static
     {
-        $this->title = $title;
+        $this->title = trim($title);
+
+        return $this;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(?string $description): static
+    {
+        $this->description = $description;
 
         return $this;
     }
@@ -98,6 +121,27 @@ class Quiz
         $this->closesAt = $closesAt;
 
         return $this;
+    }
+
+    public function isOpen(?\DateTimeImmutable $now = null): bool
+    {
+        $now ??= new \DateTimeImmutable();
+
+        return $this->opensAt <= $now && $now <= $this->closesAt;
+    }
+
+    public function isClosed(?\DateTimeImmutable $now = null): bool
+    {
+        $now ??= new \DateTimeImmutable();
+
+        return $now > $this->closesAt;
+    }
+
+    public function isUpcoming(?\DateTimeImmutable $now = null): bool
+    {
+        $now ??= new \DateTimeImmutable();
+
+        return $now < $this->opensAt;
     }
 
     public function getDurationMinutes(): int
@@ -148,12 +192,12 @@ class Quiz
         return $this;
     }
 
-    public function getCourse(): Course
+    public function getCourse(): ?Course
     {
         return $this->course;
     }
 
-    public function setCourse(Course $course): static
+    public function setCourse(?Course $course): static
     {
         $this->course = $course;
 
@@ -161,14 +205,45 @@ class Quiz
     }
 
     /** @return Collection<int, QuizRule> */
-    public function getQuizRules(): Collection
+    public function getRules(): Collection
     {
-        return $this->quizRules;
+        return $this->rules;
+    }
+
+    public function addRule(QuizRule $rule): static
+    {
+        if (!$this->rules->contains($rule)) {
+            $this->rules->add($rule);
+            $rule->setQuiz($this);
+        }
+
+        return $this;
+    }
+
+    public function removeRule(QuizRule $rule): static
+    {
+        if ($this->rules->removeElement($rule)) {
+            if ($rule->getQuiz() === $this) {
+                $rule->setQuiz(null);
+            }
+        }
+
+        return $this;
     }
 
     /** @return Collection<int, QuizAttempt> */
-    public function getQuizAttempts(): Collection
+    public function getAttempts(): Collection
     {
-        return $this->quizAttempts;
+        return $this->attempts;
+    }
+
+    public function getTotalPlannedQuestions(): int
+    {
+        $total = 0;
+        foreach ($this->rules as $rule) {
+            $total += $rule->getNumberOfQuestions();
+        }
+
+        return $total;
     }
 }

@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+{% block title %}Parcours de remédiation{% endblock %}
+{% block page_title %}Mon parcours de remédiation ciblé{% endblock %}
+
+{% block body %}
+{% if items is empty %}
+    <div class="card border-0 shadow-sm rounded-4 p-5 text-center">
+        <i class="bi bi-trophy text-success display-3 mb-3"></i>
+        <h4 class="fw-bold">Bravo, aucune compétence en difficulté !</h4>
+        <p class="text-muted mb-3">Toutes vos compétences évaluées atteignent au moins 50 % de maîtrise.</p>
+        <a href="{{ path('app_student_radar') }}" class="btn btn-outline-primary">Voir mon radar</a>
+    </div>
+{% else %}
+    <p class="text-muted mb-4">
+        Voici les compétences actuellement sous le seuil de <strong>50 %</strong> et les ressources pédagogiques recommandées pour les consolider (les ressources non consultées apparaissent en premier).
+    </p>
+    <div class="row g-4">
+        {% for item in items %}
+            {% set m = item.mastery %}
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-danger">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <div class="x-small text-muted">{{ m.competency.course.title }}</div>
+                                <h5 class="fw-bold mb-0">{{ m.competency.name }}</h5>
+                            </div>
+                            <span class="badge bg-danger-subtle text-danger fs-6">{{ m.percentage|number_format(0) }} %</span>
+                        </div>
+                        <div class="progress mb-3" style="height: 8px;">
+                            <div class="progress-bar bg-danger" style="width: {{ m.percentage ?? 0 }}%"></div>
+                        </div>
+
+                        <div class="small fw-semibold mb-2">Ressources recommandées :</div>
+                        <div class="list-group list-group-flush mb-3">
+                            {% for rItem in item.resources %}
+                                <div class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+                                    <div class="small">
+                                        <i class="bi bi-{{ rItem.resource.type.value == 'link' ? 'link-45deg text-primary' : 'file-earmark-pdf text-danger' }} me-1"></i>
+                                        {{ rItem.resource.title }}
+                                        {% if rItem.viewed %}
+                                            <span class="badge bg-success-subtle text-success x-small ms-1">Consultée</span>
+                                        {% else %}
+                                            <span class="badge bg-warning-subtle text-warning-emphasis x-small ms-1">À consulter</span>
+                                        {% endif %}
+                                    </div>
+                                    <a href="{{ path('app_resource_download', {id: rItem.resource.id}) }}" class="btn btn-sm btn-outline-primary" {% if rItem.resource.type.value == 'link' %}target="_blank"{% endif %}>
+                                        Ouvrir
+                                    </a>
+                                </div>
+                            {% else %}
+                                <div class="small text-muted">Aucune ressource rattachée à cette compétence pour le moment.</div>
+                            {% endfor %}
+                        </div>
+
+                        <a href="{{ path('app_student_course_show', {id: m.competency.course.id}) }}" class="btn btn-sm btn-primary">
+                            <i class="bi bi-arrow-repeat me-1"></i>Retenter un quiz du cours
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}

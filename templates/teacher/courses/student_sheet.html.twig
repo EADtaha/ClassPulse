@@ -1,0 +1,81 @@
+{% extends 'base.html.twig' %}
+{% block title %}Fiche étudiant — {{ student.fullName }}{% endblock %}
+{% block page_title %}Fiche individuelle : {{ student.fullName }}{% endblock %}
+
+{% block body %}
+{% include 'teacher/courses/_tabs.html.twig' %}
+
+{% set ind = enrollment.riskIndicators ?? {} %}
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="avatar-circle avatar-lg">{{ student.initials }}</div>
+                <div>
+                    <h5 class="fw-bold mb-0">{{ student.fullName }}</h5>
+                    <div class="small text-muted">{{ student.email }}</div>
+                    <span class="badge {{ enrollment.riskZone.badgeClass }} mt-1">
+                        Risque : {{ enrollment.riskScore !== null ? enrollment.riskScore|number_format(1, ',', ' ') ~ ' / 100' : '—' }} ({{ enrollment.riskZone.label }})
+                    </span>
+                </div>
+            </div>
+            <div class="row g-2 small mb-3">
+                <div class="col-6"><div class="p-2 rounded bg-light"><strong>E (Échec)</strong><br>{{ ind.E is defined ? (ind.E * 100)|number_format(0) ~ ' %' : '—' }}</div></div>
+                <div class="col-6"><div class="p-2 rounded bg-light"><strong>I (Inactivité)</strong><br>{{ ind.daysInactive is defined ? ind.daysInactive|number_format(0) ~ ' j' : '—' }}</div></div>
+                <div class="col-6"><div class="p-2 rounded bg-light"><strong>N (Quiz manqués)</strong><br>{{ ind.dueQuizzes is defined ? ind.dueQuizzesMissed ~ '/' ~ ind.dueQuizzes : '—' }}</div></div>
+                <div class="col-6"><div class="p-2 rounded bg-light"><strong>P (Ressources vues)</strong><br>{{ viewedIds|length }} / {{ resources|length }}</div></div>
+            </div>
+
+            <form method="post" action="{{ path('app_teacher_encourage_student', {id: course.id, studentId: student.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('encourage_' ~ student.id) }}">
+                <label class="form-label small fw-semibold"><i class="bi bi-chat-heart text-success me-1"></i>Envoyer un encouragement en temps réel</label>
+                <textarea name="message" rows="2" class="form-control form-control-sm mb-2" placeholder="Message personnalisé (optionnel)…"></textarea>
+                <button type="submit" class="btn btn-success btn-sm w-100">Envoyer la notification</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+            <h5 class="fw-bold mb-3">Maîtrise par compétence</h5>
+            {% for m in masteries %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="fw-medium">{{ m.competency.name }}</span>
+                        <span class="badge {{ m.status.badgeClass }}">{{ m.percentage is not null ? m.percentage|number_format(1, ',', ' ') ~ ' %' : m.status.label }}</span>
+                    </div>
+                    <div class="progress" style="height: 7px;">
+                        <div class="progress-bar bg-{{ m.status.value == 'acquired' ? 'success' : (m.status.value == 'in_progress' ? 'warning' : 'danger') }}"
+                             style="width: {{ m.percentage ?? 0 }}%"></div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="text-muted small">Aucune compétence évaluée pour cet étudiant.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body">
+        <h5 class="fw-bold mb-3">Historique des tentatives de quiz</h5>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+                <thead class="table-light"><tr><th>Quiz</th><th>Date</th><th>Score</th><th>Bonnes réponses</th></tr></thead>
+                <tbody>
+                    {% for a in attempts %}
+                        <tr>
+                            <td class="fw-semibold">{{ a.quiz.title }}</td>
+                            <td class="text-muted">{{ a.submittedAt ? a.submittedAt|date('d/m/Y H:i') : '—' }}</td>
+                            <td class="fw-bold">{{ a.score|number_format(1, ',', ' ') }} %</td>
+                            <td>{{ a.correctCount }} / {{ a.attemptAnswers|length }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">Aucune tentative soumise.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

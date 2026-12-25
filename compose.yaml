@@ -3,18 +3,36 @@ services:
     build:
       context: .
       dockerfile: docker/php/Dockerfile
+    container_name: classpulse_php
     volumes:
       - .:/var/www/html
     environment:
-      APP_ENV: ${APP_ENV:-dev}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=16&charset=utf8
+      APP_ENV: dev
+      APP_SECRET: ${APP_SECRET:-c7d9e4a1f8b20635d4e9a2c1b7f8e3d5}
+      DATABASE_URL: mysql://classpulse:classpulse@database:3306/classpulse?serverVersion=8.0.32&charset=utf8mb4
       MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
       MAILER_DSN: smtp://mailpit:1025
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-s3}
+      STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-http://minio:9000}
+      STORAGE_PUBLIC_ENDPOINT: ${STORAGE_PUBLIC_ENDPOINT:-http://localhost:9000}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-classpulse-resources}
+      STORAGE_KEY: ${STORAGE_KEY:-minioadmin}
+      STORAGE_SECRET: ${STORAGE_SECRET:-minioadmin}
+      STORAGE_REGION: ${STORAGE_REGION:-us-east-1}
+      CENTRIFUGO_WS_URL: ${CENTRIFUGO_WS_URL:-ws://localhost:8008/connection/websocket}
+      CENTRIFUGO_API_URL: http://centrifugo:8000/api/publish
+      CENTRIFUGO_API_KEY: ${CENTRIFUGO_API_KEY:-change-me-centrifugo-api-key}
+      CENTRIFUGO_HMAC_SECRET: ${CENTRIFUGO_HMAC_SECRET:-change-me-centrifugo-hmac-secret-at-least-32-chars}
     depends_on:
       - database
+      - minio
+      - centrifugo
 
   nginx:
     image: nginx:1.27-alpine
+    container_name: classpulse_nginx
+    ports:
+      - "8080:80"
     volumes:
       - .:/var/www/html:ro
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
@@ -22,51 +40,68 @@ services:
       - php
 
   database:
-    image: postgres:16-alpine
+    image: mysql:8.0
+    container_name: classpulse_db
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-app}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-!ChangeMe!}
-      POSTGRES_USER: ${POSTGRES_USER:-app}
+      MYSQL_DATABASE: classpulse
+      MYSQL_USER: classpulse
+      MYSQL_PASSWORD: classpulse
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3307:3306"
     volumes:
-      - database_data:/var/lib/postgresql/data:rw
+      - mysql_data:/var/lib/mysql
 
   worker:
     build:
       context: .
       dockerfile: docker/php/Dockerfile
-    command: php bin/console messenger:consume async scheduler_default --time-limit=3600
+    container_name: classpulse_worker
+    command: sh -c "php bin/console messenger:consume async --time-limit=3600 --memory-limit=128M"
+    restart: unless-stopped
     volumes:
       - .:/var/www/html
     environment:
-      APP_ENV: ${APP_ENV:-dev}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=16&charset=utf8
+      APP_ENV: dev
+      DATABASE_URL: mysql://classpulse:classpulse@database:3306/classpulse?serverVersion=8.0.32&charset=utf8mb4
       MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
       MAILER_DSN: smtp://mailpit:1025
+      CENTRIFUGO_API_URL: http://centrifugo:8000/api/publish
+      CENTRIFUGO_API_KEY: ${CENTRIFUGO_API_KEY:-change-me-centrifugo-api-key}
+      CENTRIFUGO_HMAC_SECRET: ${CENTRIFUGO_HMAC_SECRET:-change-me-centrifugo-hmac-secret-at-least-32-chars}
     depends_on:
       - database
       - centrifugo
 
   centrifugo:
-    image: centrifugo/centrifugo:v6.10
+    image: centrifugo/centrifugo:v5
+    container_name: classpulse_centrifugo
     command: centrifugo -c /centrifugo/config.json
+    ports:
+      - "8008:8000"
     volumes:
       - ./docker/centrifugo/config.json:/centrifugo/config.json:ro
 
   minio:
-    image: rustfs/rustfs:1.1.0
+    image: minio/minio:latest
+    container_name: classpulse_minio
+    command: server /data --console-address ":9001"
     environment:
-      RUSTFS_VOLUMES: /data
-      RUSTFS_ADDRESS: 0.0.0.0:9000
-      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
-      RUSTFS_CONSOLE_ENABLE: "true"
-      RUSTFS_ACCESS_KEY: ${STORAGE_KEY:-rustfsadmin}
-      RUSTFS_SECRET_KEY: ${STORAGE_SECRET:-rustfsadminkey}
+      MINIO_ROOT_USER: ${STORAGE_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET:-minioadmin}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
     volumes:
-      - storage_data:/data
+      - minio_data:/data
 
   mailpit:
-    image: axllent/mailpit:v1.35
+    image: axllent/mailpit:latest
+    container_name: classpulse_mailpit
+    ports:
+      - "8025:8025"
+      - "1025:1025"
 
 volumes:
-  database_data:
-  storage_data:
+  mysql_data:
+  minio_data:

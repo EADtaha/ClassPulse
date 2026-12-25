@@ -8,8 +8,12 @@ use App\Repository\CategoryRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: CategoryRepository::class)]
+#[ORM\UniqueConstraint(name: 'UNIQ_CATEGORY_SLUG', fields: ['slug'])]
+#[UniqueEntity(fields: ['slug'], message: 'Une catégorie avec ce slug existe déjà.')]
 class Category
 {
     #[ORM\Id]
@@ -17,10 +21,12 @@ class Category
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 100)]
+    #[ORM\Column(length: 120)]
+    #[Assert\NotBlank(message: 'Le nom de la catégorie est obligatoire.')]
+    #[Assert\Length(max: 120)]
     private string $name = '';
 
-    #[ORM\Column(length: 120, unique: true)]
+    #[ORM\Column(length: 140)]
     private string $slug = '';
 
     /** @var Collection<int, Course> */
@@ -44,7 +50,7 @@ class Category
 
     public function setName(string $name): static
     {
-        $this->name = $name;
+        $this->name = trim($name);
 
         return $this;
     }
@@ -65,5 +71,10 @@ class Category
     public function getCourses(): Collection
     {
         return $this->courses;
+    }
+
+    public function __toString(): string
+    {
+        return $this->name;
     }
 }

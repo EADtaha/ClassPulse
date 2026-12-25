@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+{% block title %}Mon profil{% endblock %}
+{% block page_title %}Mon profil{% endblock %}
+
+{% block body %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Informations personnelles</h5>
+                {{ form_start(form) }}
+                    {{ form_row(form.firstName) }}
+                    {{ form_row(form.lastName) }}
+                    {{ form_row(form.email) }}
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Changer mon mot de passe</h5>
+                <form method="post">
+                    <input type="hidden" name="_token" value="{{ csrf_token('change_password') }}">
+                    <input type="hidden" name="action" value="change_password">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Mot de passe actuel</label>
+                        <input type="password" name="current_password" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Nouveau mot de passe</label>
+                        <input type="password" name="new_password" class="form-control" minlength="8" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Confirmer le nouveau mot de passe</label>
+                        <input type="password" name="confirm_password" class="form-control" minlength="8" required>
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary">Mettre à jour le mot de passe</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="alert alert-light border small rounded-4">
+            <i class="bi bi-shield-check text-success me-1"></i>
+            <strong>Protection des données (Loi 09-08)</strong> : vos données servent uniquement au suivi pédagogique. Compte créé le {{ user.createdAt|date('d/m/Y') }}.
+        </div>
+    </div>
+</div>
+{% endblock %}

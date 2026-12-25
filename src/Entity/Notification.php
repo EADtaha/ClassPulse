@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
-use App\Enum\NotificationType;
 use App\Repository\NotificationRepository;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: NotificationRepository::class)]
+#[ORM\Index(name: 'IDX_NOTIFICATION_RECIPIENT_READ', columns: ['recipient_id', 'is_read'])]
 class Notification
 {
     #[ORM\Id]
@@ -17,24 +16,24 @@ class Notification
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(enumType: NotificationType::class)]
-    private NotificationType $type;
+    #[ORM\Column(length: 40)]
+    private string $type = 'system';
 
-    #[ORM\Column(type: Types::TEXT)]
+    #[ORM\Column(length: 500)]
     private string $message = '';
 
-    #[ORM\Column(length: 500, nullable: true)]
+    #[ORM\Column(length: 255, nullable: true)]
     private ?string $link = null;
 
     #[ORM\Column]
     private bool $isRead = false;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
-    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'notifications')]
-    #[ORM\JoinColumn(nullable: false)]
-    private User $user;
+    #[ORM\ManyToOne(inversedBy: 'notifications')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?User $recipient = null;
 
     public function __construct()
     {
@@ -46,12 +45,12 @@ class Notification
         return $this->id;
     }
 
-    public function getType(): NotificationType
+    public function getType(): string
     {
         return $this->type;
     }
 
-    public function setType(NotificationType $type): static
+    public function setType(string $type): static
     {
         $this->type = $type;
 
@@ -106,15 +105,28 @@ class Notification
         return $this;
     }
 
-    public function getUser(): User
+    public function getRecipient(): ?User
     {
-        return $this->user;
+        return $this->recipient;
     }
 
-    public function setUser(User $user): static
+    public function setRecipient(?User $recipient): static
     {
-        $this->user = $user;
+        $this->recipient = $recipient;
 
         return $this;
+    }
+
+    /** @return array<string, mixed> */
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'type' => $this->type,
+            'message' => $this->message,
+            'link' => $this->link,
+            'isRead' => $this->isRead,
+            'createdAt' => $this->createdAt->format(\DateTimeInterface::ATOM),
+        ];
     }
 }

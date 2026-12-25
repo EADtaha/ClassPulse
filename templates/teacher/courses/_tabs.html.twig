@@ -1,0 +1,27 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <span class="badge {{ course.status.badgeClass }} me-1">{{ course.status.label }}</span>
+        <span class="badge bg-indigo-subtle text-indigo me-1">{{ course.category.name }}</span>
+        <span class="badge bg-light text-dark">{{ course.level }}</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="small text-muted">Code d'accès :</span>
+        <code class="fs-6 px-2 py-1 rounded bg-white border fw-bold text-indigo">{{ course.accessCode }}</code>
+        <form method="post" action="{{ path('app_teacher_course_regenerate_code', {id: course.id}) }}" onsubmit="return confirm('Régénérer le code ? L\'ancien deviendra invalide.');">
+            <input type="hidden" name="_token" value="{{ csrf_token('regen_code_' ~ course.id) }}">
+            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Régénérer le code d'accès"><i class="bi bi-arrow-repeat"></i></button>
+        </form>
+    </div>
+</div>
+
+{% set r = app.request.attributes.get('_route') %}
+<ul class="nav nav-pills gap-1 mb-4 bg-white p-2 rounded-4 shadow-sm flex-nowrap overflow-auto">
+    <li class="nav-item"><a class="nav-link {% if r == 'app_teacher_course_show' %}active{% endif %}" href="{{ path('app_teacher_course_show', {id: course.id}) }}">Vue d'ensemble</a></li>
+    <li class="nav-item"><a class="nav-link {% if r == 'app_teacher_chapters' %}active{% endif %}" href="{{ path('app_teacher_chapters', {id: course.id}) }}">Chapitres ({{ course.chapters|length }})</a></li>
+    <li class="nav-item"><a class="nav-link {% if r == 'app_teacher_competencies' %}active{% endif %}" href="{{ path('app_teacher_competencies', {id: course.id}) }}">Compétences ({{ course.competencies|length }})</a></li>
+    <li class="nav-item"><a class="nav-link {% if r == 'app_teacher_resources' %}active{% endif %}" href="{{ path('app_teacher_resources', {id: course.id}) }}">Ressources ({{ course.resourcesCount }})</a></li>
+    <li class="nav-item"><a class="nav-link {% if r == 'app_teacher_questions' %}active{% endif %}" href="{{ path('app_teacher_questions', {id: course.id}) }}">Banque ({{ course.questions|length }})</a></li>
+    <li class="nav-item"><a class="nav-link {% if r == 'app_teacher_quizzes' %}active{% endif %}" href="{{ path('app_teacher_quizzes', {id: course.id}) }}">Quiz ({{ course.quizzes|length }})</a></li>
+    <li class="nav-item"><a class="nav-link {% if r == 'app_teacher_enrollments' %}active{% endif %}" href="{{ path('app_teacher_enrollments', {id: course.id}) }}">Inscriptions ({{ course.approvedEnrollmentsCount }}{% if course.pendingEnrollmentsCount > 0 %} <span class="badge bg-warning text-dark">+{{ course.pendingEnrollmentsCount }}</span>{% endif %})</a></li>
+    <li class="nav-item"><a class="nav-link {% if r == 'app_teacher_course_heatmap' %}active{% endif %}" href="{{ path('app_teacher_course_heatmap', {id: course.id}) }}">Carte thermique</a></li>
+</ul>

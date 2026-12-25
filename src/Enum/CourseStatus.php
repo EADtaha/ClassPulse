@@ -6,7 +6,25 @@ namespace App\Enum;
 
 enum CourseStatus: string
 {
-    case Draft = 'draft';
-    case Published = 'published';
-    case Archived = 'archived';
+    case DRAFT = 'draft';
+    case PUBLISHED = 'published';
+    case ARCHIVED = 'archived';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::DRAFT => 'Brouillon',
+            self::PUBLISHED => 'Publié',
+            self::ARCHIVED => 'Archivé',
+        };
+    }
+
+    public function badgeClass(): string
+    {
+        return match ($this) {
+            self::DRAFT => 'bg-secondary-subtle text-secondary',
+            self::PUBLISHED => 'bg-success-subtle text-success',
+            self::ARCHIVED => 'bg-warning-subtle text-warning-emphasis',
+        };
+    }
 }

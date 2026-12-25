@@ -7,11 +7,10 @@ namespace App\Entity;
 use App\Repository\AttemptAnswerRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: AttemptAnswerRepository::class)]
-#[ORM\UniqueConstraint(name: 'uniq_attempt_answer_attempt_question', columns: ['quiz_attempt_id', 'question_id'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_ATTEMPT_QUESTION', fields: ['attempt', 'question'])]
 class AttemptAnswer
 {
     #[ORM\Id]
@@ -20,29 +19,30 @@ class AttemptAnswer
     private ?int $id = null;
 
     #[ORM\Column]
-    private int $position = 0;
+    private int $position = 1;
 
     #[ORM\Column(nullable: true)]
     private ?bool $isCorrect = null;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $answeredAt = null;
 
-    #[ORM\ManyToOne(targetEntity: QuizAttempt::class, inversedBy: 'attemptAnswers')]
-    #[ORM\JoinColumn(nullable: false)]
-    private QuizAttempt $quizAttempt;
+    #[ORM\ManyToOne(inversedBy: 'attemptAnswers')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?QuizAttempt $attempt = null;
 
-    #[ORM\ManyToOne(targetEntity: Question::class)]
-    #[ORM\JoinColumn(nullable: false)]
-    private Question $question;
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?Question $question = null;
 
     /** @var Collection<int, Answer> */
     #[ORM\ManyToMany(targetEntity: Answer::class)]
-    private Collection $chosenAnswers;
+    #[ORM\JoinTable(name: 'attempt_answer_selected')]
+    private Collection $selectedAnswers;
 
     public function __construct()
     {
-        $this->chosenAnswers = new ArrayCollection();
+        $this->selectedAnswers = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -86,24 +86,24 @@ class AttemptAnswer
         return $this;
     }
 
-    public function getQuizAttempt(): QuizAttempt
+    public function getAttempt(): ?QuizAttempt
     {
-        return $this->quizAttempt;
+        return $this->attempt;
     }
 
-    public function setQuizAttempt(QuizAttempt $quizAttempt): static
+    public function setAttempt(?QuizAttempt $attempt): static
     {
-        $this->quizAttempt = $quizAttempt;
+        $this->attempt = $attempt;
 
         return $this;
     }
 
-    public function getQuestion(): Question
+    public function getQuestion(): ?Question
     {
         return $this->question;
     }
 
-    public function setQuestion(Question $question): static
+    public function setQuestion(?Question $question): static
     {
         $this->question = $question;
 
@@ -111,24 +111,38 @@ class AttemptAnswer
     }
 
     /** @return Collection<int, Answer> */
-    public function getChosenAnswers(): Collection
+    public function getSelectedAnswers(): Collection
     {
-        return $this->chosenAnswers;
+        return $this->selectedAnswers;
     }
 
-    public function addChosenAnswer(Answer $answer): static
+    public function clearSelectedAnswers(): static
     {
-        if (!$this->chosenAnswers->contains($answer)) {
-            $this->chosenAnswers->add($answer);
+        $this->selectedAnswers->clear();
+
+        return $this;
+    }
+
+    public function addSelectedAnswer(Answer $answer): static
+    {
+        if (!$this->selectedAnswers->contains($answer)) {
+            $this->selectedAnswers->add($answer);
         }
 
         return $this;
     }
 
-    public function clearChosenAnswers(): static
+    /** @return list<int> */
+    public function getSelectedAnswerIds(): array
     {
-        $this->chosenAnswers->clear();
+        $ids = [];
+        foreach ($this->selectedAnswers as $answer) {
+            if ($answer->getId() !== null) {
+                $ids[] = $answer->getId();
+            }
+        }
+        sort($ids);
 
-        return $this;
+        return $ids;
     }
 }

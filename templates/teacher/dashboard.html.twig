@@ -1,0 +1,97 @@
+{% extends 'base.html.twig' %}
+{% block title %}Espace enseignant{% endblock %}
+{% block page_title %}Tableau de bord enseignant{% endblock %}
+
+{% block body %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-indigo-subtle text-indigo"><i class="bi bi-journal-bookmark"></i></div>
+            <div>
+                <div class="kpi-value">{{ courses|length }}</div>
+                <div class="kpi-label">Mes cours</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-people"></i></div>
+            <div>
+                <div class="kpi-value">{{ totalStudents }}</div>
+                <div class="kpi-label">Inscriptions validées</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-hourglass-split"></i></div>
+            <div>
+                <div class="kpi-value">{{ pendingCount }}</div>
+                <div class="kpi-label">Demandes en attente</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-danger-subtle text-danger"><i class="bi bi-exclamation-triangle"></i></div>
+            <div>
+                <div class="kpi-value">{{ zones.red }}</div>
+                <div class="kpi-label">Étudiants zone rouge</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Répartition des zones de risque</h5>
+                <div style="height: 250px;"
+                     data-controller="charts"
+                     data-charts-type-value="doughnut"
+                     data-charts-labels-value="{{ ['Vert (< 35)', 'Orange (35–59)', 'Rouge (≥ 60)']|json_encode|e('html_attr') }}"
+                     data-charts-values-value="{{ [zones.green, zones.orange, zones.red]|json_encode|e('html_attr') }}"
+                     data-charts-colors-value="{{ ['#10b981', '#f59e0b', '#ef4444']|json_encode|e('html_attr') }}">
+                    <canvas data-charts-target="canvas"></canvas>
+                </div>
+                <div class="d-grid mt-3">
+                    <a href="{{ path('app_teacher_radar') }}" class="btn btn-outline-danger btn-sm">Ouvrir le radar complet</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-bell-fill text-danger me-1"></i>Étudiants prioritaires (zone rouge)</h5>
+                    <a href="{{ path('app_teacher_radar', {zone: 'red'}) }}" class="small text-decoration-none">Voir tout</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle small mb-0">
+                        <thead class="table-light">
+                            <tr><th>Étudiant</th><th>Cours</th><th>Score risque</th><th class="text-end">Action</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for e in atRiskTop %}
+                                <tr>
+                                    <td class="fw-semibold">{{ e.student.fullName }}</td>
+                                    <td class="text-muted">{{ e.course.title|slice(0, 28) }}</td>
+                                    <td><span class="badge bg-danger-subtle text-danger fw-bold">{{ e.riskScore|number_format(1, ',', ' ') }} / 100</span></td>
+                                    <td class="text-end">
+                                        <a href="{{ path('app_teacher_student_sheet', {id: e.course.id, studentId: e.student.id}) }}" class="btn btn-sm btn-outline-primary">Fiche</a>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="4" class="text-center text-muted py-4">Aucun étudiant en zone rouge !</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\CourseStatus;
+use App\Enum\EnrollmentStatus;
 use App\Repository\CourseRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: CourseRepository::class)]
+#[ORM\UniqueConstraint(name: 'UNIQ_COURSE_SLUG', fields: ['slug'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_COURSE_ACCESS_CODE', fields: ['accessCode'])]
 class Course
 {
     #[ORM\Id]
@@ -19,39 +23,49 @@ class Course
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(length: 180)]
+    #[Assert\NotBlank(message: 'Le titre du cours est obligatoire.')]
+    #[Assert\Length(max: 180)]
     private string $title = '';
 
-    #[ORM\Column(length: 255, unique: true)]
+    #[ORM\Column(length: 200)]
     private string $slug = '';
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
 
-    #[ORM\Column(length: 50, nullable: true)]
-    private ?string $level = null;
+    #[ORM\Column(length: 60)]
+    #[Assert\NotBlank(message: 'Le niveau est obligatoire.')]
+    private string $level = '3IIR';
 
     #[ORM\Column(enumType: CourseStatus::class)]
-    private CourseStatus $status = CourseStatus::Draft;
+    private CourseStatus $status = CourseStatus::DRAFT;
 
-    #[ORM\Column(length: 32, unique: true)]
+    #[ORM\Column(length: 32)]
     private string $accessCode = '';
 
-    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'courses')]
+    #[ORM\ManyToOne(inversedBy: 'coursesTaught')]
     #[ORM\JoinColumn(nullable: false)]
-    private User $teacher;
+    private ?User $teacher = null;
 
-    #[ORM\ManyToOne(targetEntity: Category::class, inversedBy: 'courses')]
+    #[ORM\ManyToOne(inversedBy: 'courses')]
     #[ORM\JoinColumn(nullable: false)]
-    private Category $category;
+    private ?Category $category = null;
+
+    #[ORM\Column]
+    private \DateTimeImmutable $createdAt;
+
+    #[ORM\Column]
+    private \DateTimeImmutable $updatedAt;
 
     /** @var Collection<int, Chapter> */
     #[ORM\OneToMany(targetEntity: Chapter::class, mappedBy: 'course', orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
     private Collection $chapters;
 
     /** @var Collection<int, Competency> */
     #[ORM\OneToMany(targetEntity: Competency::class, mappedBy: 'course', orphanRemoval: true)]
+    #[ORM\OrderBy(['id' => 'ASC'])]
     private Collection $competencies;
 
     /** @var Collection<int, Question> */
@@ -60,14 +74,18 @@ class Course
 
     /** @var Collection<int, Quiz> */
     #[ORM\OneToMany(targetEntity: Quiz::class, mappedBy: 'course', orphanRemoval: true)]
+    #[ORM\OrderBy(['opensAt' => 'DESC', 'id' => 'DESC'])]
     private Collection $quizzes;
 
     /** @var Collection<int, Enrollment> */
-    #[ORM\OneToMany(targetEntity: Enrollment::class, mappedBy: 'course')]
+    #[ORM\OneToMany(targetEntity: Enrollment::class, mappedBy: 'course', orphanRemoval: true)]
     private Collection $enrollments;
 
     public function __construct()
     {
+        $now = new \DateTimeImmutable();
+        $this->createdAt = $now;
+        $this->updatedAt = $now;
         $this->chapters = new ArrayCollection();
         $this->competencies = new ArrayCollection();
         $this->questions = new ArrayCollection();
@@ -87,7 +105,7 @@ class Course
 
     public function setTitle(string $title): static
     {
-        $this->title = $title;
+        $this->title = trim($title);
 
         return $this;
     }
@@ -116,14 +134,14 @@ class Course
         return $this;
     }
 
-    public function getLevel(): ?string
+    public function getLevel(): string
     {
         return $this->level;
     }
 
-    public function setLevel(?string $level): static
+    public function setLevel(string $level): static
     {
-        $this->level = $level;
+        $this->level = trim($level);
 
         return $this;
     }
@@ -147,31 +165,48 @@ class Course
 
     public function setAccessCode(string $accessCode): static
     {
-        $this->accessCode = $accessCode;
+        $this->accessCode = strtoupper(trim($accessCode));
 
         return $this;
     }
 
-    public function getTeacher(): User
+    public function getTeacher(): ?User
     {
         return $this->teacher;
     }
 
-    public function setTeacher(User $teacher): static
+    public function setTeacher(?User $teacher): static
     {
         $this->teacher = $teacher;
 
         return $this;
     }
 
-    public function getCategory(): Category
+    public function getCategory(): ?Category
     {
         return $this->category;
     }
 
-    public function setCategory(Category $category): static
+    public function setCategory(?Category $category): static
     {
         $this->category = $category;
+
+        return $this;
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function getUpdatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
+    public function touch(): static
+    {
+        $this->updatedAt = new \DateTimeImmutable();
 
         return $this;
     }
@@ -204,5 +239,34 @@ class Course
     public function getEnrollments(): Collection
     {
         return $this->enrollments;
+    }
+
+    public function getApprovedEnrollmentsCount(): int
+    {
+        return $this->enrollments->filter(
+            static fn (Enrollment $e): bool => $e->getStatus() === EnrollmentStatus::APPROVED
+        )->count();
+    }
+
+    public function getPendingEnrollmentsCount(): int
+    {
+        return $this->enrollments->filter(
+            static fn (Enrollment $e): bool => $e->getStatus() === EnrollmentStatus::PENDING
+        )->count();
+    }
+
+    public function getResourcesCount(): int
+    {
+        $count = 0;
+        foreach ($this->chapters as $chapter) {
+            $count += $chapter->getResources()->count();
+        }
+
+        return $count;
+    }
+
+    public function __toString(): string
+    {
+        return $this->title;
     }
 }

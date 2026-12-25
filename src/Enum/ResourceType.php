@@ -6,6 +6,14 @@ namespace App\Enum;
 
 enum ResourceType: string
 {
-    case File = 'file';
-    case Link = 'link';
+    case FILE = 'file';
+    case LINK = 'link';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::FILE => 'Fichier',
+            self::LINK => 'Lien externe',
+        };
+    }
 }

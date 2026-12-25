@@ -1,0 +1,90 @@
+{% extends 'base.html.twig' %}
+{% block title %}Administration{% endblock %}
+{% block page_title %}Tableau de bord administrateur{% endblock %}
+
+{% block body %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-indigo-subtle text-indigo"><i class="bi bi-people"></i></div>
+            <div>
+                <div class="kpi-value">{{ usersCount }}</div>
+                <div class="kpi-label">Utilisateurs ({{ teachersCount }} profs · {{ studentsCount }} étud.)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-journal-bookmark"></i></div>
+            <div>
+                <div class="kpi-value">{{ coursesCount }}</div>
+                <div class="kpi-label">Cours créés</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></div>
+            <div>
+                <div class="kpi-value">{{ enrollmentsCount }}</div>
+                <div class="kpi-label">Inscriptions validées</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-hdd-stack"></i></div>
+            <div>
+                <div class="kpi-value">{{ (storageStats.totalBytes / 1048576)|number_format(2, ',', ' ') }} Mo</div>
+                <div class="kpi-label">{{ storageStats.count }} fichiers ({{ storageDriver }})</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Répartition globale du risque de décrochage</h5>
+                <div style="height: 260px;"
+                     data-controller="charts"
+                     data-charts-type-value="doughnut"
+                     data-charts-labels-value="{{ ['Vert (< 35)', 'Orange (35–59)', 'Rouge (≥ 60)']|json_encode|e('html_attr') }}"
+                     data-charts-values-value="{{ [zones.green, zones.orange, zones.red]|json_encode|e('html_attr') }}"
+                     data-charts-colors-value="{{ ['#10b981', '#f59e0b', '#ef4444']|json_encode|e('html_attr') }}">
+                    <canvas data-charts-target="canvas"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Actions rapides</h5>
+                <div class="d-grid gap-2">
+                    <a href="{{ path('app_admin_users') }}" class="btn btn-light text-start p-3 rounded-3 d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-person-plus text-indigo me-2"></i>Gérer les utilisateurs et inviter un enseignant</span>
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                    <a href="{{ path('app_admin_categories') }}" class="btn btn-light text-start p-3 rounded-3 d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-tags text-primary me-2"></i>Gérer les catégories de cours</span>
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                    <a href="{{ path('app_admin_storage') }}" class="btn btn-light text-start p-3 rounded-3 d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-cloud-check text-success me-2"></i>Consulter l'espace de stockage ({{ storageDriver }})</span>
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                    <a href="{{ path('app_teacher_radar') }}" class="btn btn-light text-start p-3 rounded-3 d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-activity text-danger me-2"></i>Voir le radar de décrochage global ({{ zones.red }} rouge)</span>
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </div>
+                <div class="mt-3 pt-3 border-top small text-muted">
+                    Total de tentatives de quiz enregistrées : <strong>{{ attemptsCount }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

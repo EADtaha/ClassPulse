@@ -1,0 +1,122 @@
+{% extends 'base.html.twig' %}
+{% block title %}Mon tableau de bord{% endblock %}
+{% block page_title %}Bonjour, {{ app.user.firstName }} 👋{% endblock %}
+
+{% block body %}
+{% if remediationCount > 0 %}
+    <div class="alert alert-warning border-0 shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 rounded-4">
+        <div>
+            <i class="bi bi-compass me-2"></i>
+            <strong>{{ remediationCount }} compétence(s) à consolider</strong> (&lt; 50 %). Consultez les ressources recommandées pour progresser !
+        </div>
+        <a href="{{ path('app_student_remediation') }}" class="btn btn-sm btn-warning fw-semibold">Ouvrir ma remédiation</a>
+    </div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-indigo-subtle text-indigo"><i class="bi bi-book"></i></div>
+            <div>
+                <div class="kpi-value">{{ enrollments|length }}</div>
+                <div class="kpi-label">Cours actifs{% if pendingCount > 0 %} (+{{ pendingCount }} en attente){% endif %}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-award"></i></div>
+            <div>
+                <div class="kpi-value">{{ acquiredCount }}</div>
+                <div class="kpi-label">Compétences acquises</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-hourglass-split"></i></div>
+            <div>
+                <div class="kpi-value">{{ inProgressCount }}</div>
+                <div class="kpi-label">En cours (50–79 %)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-danger-subtle text-danger"><i class="bi bi-exclamation-circle"></i></div>
+            <div>
+                <div class="kpi-value">{{ notAcquiredCount }}</div>
+                <div class="kpi-label">Non acquises (&lt; 50 %)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Mon radar de compétences</h5>
+                    <a href="{{ path('app_student_radar') }}" class="small text-decoration-none">Voir tout</a>
+                </div>
+                {% if radarLabels|length >= 3 %}
+                    <div style="height: 290px;"
+                         data-controller="charts"
+                         data-charts-type-value="radar"
+                         data-charts-labels-value="{{ radarLabels|json_encode|e('html_attr') }}"
+                         data-charts-values-value="{{ radarValues|json_encode|e('html_attr') }}">
+                        <canvas data-charts-target="canvas"></canvas>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-5 small">
+                        <i class="bi bi-radar display-5 opacity-25"></i>
+                        <p class="mt-2 mb-0">Passez un quiz pour visualiser votre radar de compétences.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Mes cours</h5>
+                    <a href="{{ path('app_student_courses') }}" class="small text-decoration-none">Rejoindre par code</a>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for e in enrollments|slice(0, 4) %}
+                        <a href="{{ path('app_student_course_show', {id: e.course.id}) }}" class="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold">{{ e.course.title }}</div>
+                                <div class="x-small text-muted">{{ e.course.teacher.fullName }} · {{ e.course.level }}</div>
+                            </div>
+                            <i class="bi bi-chevron-right text-muted"></i>
+                        </a>
+                    {% else %}
+                        <div class="text-muted small py-3">Vous n'êtes inscrit à aucun cours.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0">Dernières notifications</h6>
+                    <a href="{{ path('app_student_notifications') }}" class="x-small text-decoration-none">Historique</a>
+                </div>
+                {% for n in recentNotifications %}
+                    <div class="py-2 border-bottom small {% if not n.isRead %}fw-semibold{% endif %}">
+                        {{ n.message }}
+                        <div class="x-small text-muted fw-normal">{{ n.createdAt|date('d/m H:i') }}</div>
+                    </div>
+                {% else %}
+                    <div class="text-muted small py-2">Aucune notification.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

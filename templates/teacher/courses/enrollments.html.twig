@@ -1,0 +1,73 @@
+{% extends 'base.html.twig' %}
+{% block title %}Inscriptions — {{ course.title }}{% endblock %}
+{% block page_title %}{{ course.title }}{% endblock %}
+
+{% block body %}
+{% include 'teacher/courses/_tabs.html.twig' %}
+
+{% if pending|length > 0 %}
+    <div class="card border-0 shadow-sm rounded-4 mb-4 border-start border-4 border-warning">
+        <div class="card-body">
+            <h5 class="fw-bold mb-3"><i class="bi bi-hourglass-split text-warning me-1"></i>Demandes en attente ({{ pending|length }})</h5>
+            <div class="table-responsive">
+                <table class="table align-middle small mb-0">
+                    <thead><tr><th>Étudiant</th><th>Date</th><th class="text-end">Décision</th></tr></thead>
+                    <tbody>
+                        {% for e in pending %}
+                            <tr>
+                                <td><strong>{{ e.student.fullName }}</strong> <span class="text-muted">({{ e.student.email }})</span></td>
+                                <td class="text-muted">{{ e.enrolledAt|date('d/m/Y H:i') }}</td>
+                                <td class="text-end">
+                                    <form method="post" action="{{ path('app_teacher_enrollment_action', {id: course.id, enrollmentId: e.id, action: 'approve'}) }}" class="d-inline">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('enrollment_' ~ e.id) }}">
+                                        <button type="submit" class="btn btn-sm btn-success">Valider</button>
+                                    </form>
+                                    <form method="post" action="{{ path('app_teacher_enrollment_action', {id: course.id, enrollmentId: e.id, action: 'reject'}) }}" class="d-inline">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('enrollment_' ~ e.id) }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Refuser</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+{% endif %}
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body">
+        <h5 class="fw-bold mb-3">Étudiants validés ({{ approved|length }})</h5>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+                <thead class="table-light">
+                    <tr><th>Étudiant</th><th>Risque</th><th>Zone</th><th>Inscrit le</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for e in approved %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ e.student.fullName }}</div>
+                                <div class="x-small text-muted">{{ e.student.email }}</div>
+                            </td>
+                            <td class="fw-bold">{{ e.riskScore !== null ? e.riskScore|number_format(1, ',', ' ') ~ ' / 100' : '—' }}</td>
+                            <td><span class="badge {{ e.riskZone.badgeClass }}">{{ e.riskZone.label }}</span></td>
+                            <td class="text-muted">{{ e.enrolledAt|date('d/m/Y') }}</td>
+                            <td class="text-end">
+                                <a href="{{ path('app_teacher_student_sheet', {id: course.id, studentId: e.student.id}) }}" class="btn btn-sm btn-outline-primary me-1">Fiche</a>
+                                <form method="post" action="{{ path('app_teacher_enrollment_action', {id: course.id, enrollmentId: e.id, action: 'remove'}) }}" class="d-inline" onsubmit="return confirm('Retirer cet étudiant du cours ?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('enrollment_' ~ e.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-person-x"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">Aucun étudiant inscrit.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

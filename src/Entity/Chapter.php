@@ -7,7 +7,9 @@ namespace App\Entity;
 use App\Repository\ChapterRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ChapterRepository::class)]
 class Chapter
@@ -17,18 +19,25 @@ class Chapter
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(length: 180)]
+    #[Assert\NotBlank(message: 'Le titre du chapitre est obligatoire.')]
+    #[Assert\Length(max: 180)]
     private string $title = '';
 
-    #[ORM\Column]
-    private int $position = 0;
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $description = null;
 
-    #[ORM\ManyToOne(targetEntity: Course::class, inversedBy: 'chapters')]
-    #[ORM\JoinColumn(nullable: false)]
-    private Course $course;
+    #[ORM\Column]
+    #[Assert\PositiveOrZero]
+    private int $position = 1;
+
+    #[ORM\ManyToOne(inversedBy: 'chapters')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?Course $course = null;
 
     /** @var Collection<int, Resource> */
     #[ORM\OneToMany(targetEntity: Resource::class, mappedBy: 'chapter', orphanRemoval: true)]
+    #[ORM\OrderBy(['id' => 'ASC'])]
     private Collection $resources;
 
     /** @var Collection<int, Competency> */
@@ -53,7 +62,19 @@ class Chapter
 
     public function setTitle(string $title): static
     {
-        $this->title = $title;
+        $this->title = trim($title);
+
+        return $this;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(?string $description): static
+    {
+        $this->description = $description;
 
         return $this;
     }
@@ -70,12 +91,12 @@ class Chapter
         return $this;
     }
 
-    public function getCourse(): Course
+    public function getCourse(): ?Course
     {
         return $this->course;
     }
 
-    public function setCourse(Course $course): static
+    public function setCourse(?Course $course): static
     {
         $this->course = $course;
 
@@ -92,5 +113,10 @@ class Chapter
     public function getCompetencies(): Collection
     {
         return $this->competencies;
+    }
+
+    public function __toString(): string
+    {
+        return $this->title;
     }
 }

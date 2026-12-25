@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+{% block title %}Résultat : {{ quiz.title }}{% endblock %}
+{% block page_title %}Résultat de votre tentative{% endblock %}
+
+{% block body %}
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 text-center p-4 h-100">
+            <div class="text-muted small mb-1">{{ quiz.title }}</div>
+            <div class="display-2 fw-extrabold my-2 text-{{ (attempt.score ?? 0) >= 80 ? 'success' : ((attempt.score ?? 0) >= 50 ? 'warning' : 'danger') }}">
+                {{ attempt.score|number_format(1, ',', ' ') }} %
+            </div>
+            <div class="small text-muted mb-3">
+                {{ attempt.correctCount }} bonne(s) réponse(s) sur {{ attempt.attemptAnswers|length }} question(s)
+            </div>
+            <div class="d-flex justify-content-center gap-2">
+                <a href="{{ path('app_student_course_show', {id: course.id}) }}" class="btn btn-outline-primary btn-sm">Retour au cours</a>
+                <a href="{{ path('app_student_remediation') }}" class="btn btn-warning btn-sm">Ma remédiation</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Radar de maîtrise mis à jour — {{ course.title }}</h5>
+                {% if radarLabels|length >= 3 %}
+                    <div style="height: 260px;"
+                         data-controller="charts"
+                         data-charts-type-value="radar"
+                         data-charts-labels-value="{{ radarLabels|json_encode|e('html_attr') }}"
+                         data-charts-values-value="{{ radarValues|json_encode|e('html_attr') }}">
+                        <canvas data-charts-target="canvas"></canvas>
+                    </div>
+                {% else %}
+                    <div class="text-muted small">Compétences évaluées mises à jour.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<h5 class="fw-bold mb-3">Correction détaillée</h5>
+{% for aa in attempt.attemptAnswers %}
+    {% set q = aa.question %}
+    {% set selectedIds = aa.selectedAnswerIds %}
+    <div class="card border-0 shadow-sm rounded-4 mb-3 border-start border-4 border-{{ aa.isCorrect ? 'success' : 'danger' }}">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold small">Question {{ aa.position }}</span>
+                <span class="badge bg-{{ aa.isCorrect ? 'success' : 'danger' }}-subtle text-{{ aa.isCorrect ? 'success' : 'danger' }}">
+                    <i class="bi bi-{{ aa.isCorrect ? 'check-circle' : 'x-circle' }} me-1"></i>
+                    {{ aa.isCorrect ? 'Correcte' : 'Incorrecte' }}
+                </span>
+            </div>
+            <p class="fw-semibold mb-2">{{ q.statement }}</p>
+            <ul class="list-unstyled small mb-2">
+                {% for ans in q.answers %}
+                    <li class="py-1 {% if ans.isCorrect %}text-success fw-semibold{% elseif ans.id in selectedIds %}text-danger{% else %}text-muted{% endif %}">
+                        <i class="bi bi-{% if ans.isCorrect %}check-lg{% elseif ans.id in selectedIds %}x-lg{% else %}circle{% endif %} me-1"></i>
+                        {{ ans.text }}
+                        {% if ans.id in selectedIds %}<span class="badge bg-light text-dark border ms-1 x-small">Votre choix</span>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if q.explanation %}
+                <div class="p-2 rounded-3 bg-light x-small text-secondary">
+                    <strong>Explication :</strong> {{ q.explanation }}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endfor %}
+{% endblock %}
